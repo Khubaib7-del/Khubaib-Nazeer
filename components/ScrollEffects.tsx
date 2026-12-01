@@ -1,0 +1,81 @@
+'use client';
+
+import { useEffect } from 'react';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { prefersReducedMotion, whenLoaderDone } from '@/lib/scroll';
+
+gsap.registerPlugin(ScrollTrigger);
+
+// Scroll-scrubbed motion: word reveals, media that grows as its section arrives
+// (Mistral-style), hero parallax on the way out, and the active nav link.
+export default function ScrollEffects() {
+  useEffect(() => {
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('.navLinks a')];
+    const navTriggers = links.map((a) => {
+      const id = a.getAttribute('href') || '';
+      const sec = document.querySelector(id);
+      return ScrollTrigger.create({
+        trigger: sec,
+        start: 'top 55%',
+        end: 'bottom 55%',
+        onToggle: (self) => {
+          a.classList.toggle('on', self.isActive);
+          if (self.isActive) a.setAttribute('aria-current', 'location');
+          else a.removeAttribute('aria-current');
+        }
+      });
+    });
+
+    if (prefersReducedMotion()) return () => navTriggers.forEach((t) => t.kill());
+
+    let ctx: gsap.Context | null = null;
+    const off = whenLoaderDone(() => {
+      ctx = gsap.context(() => {
+        gsap.utils.toArray<HTMLElement>('[data-words]').forEach((el) => {
+          gsap.from(el.querySelectorAll('.w'), {
+            opacity: 0,
+            y: 50,
+            filter: 'blur(10px)',
+            duration: 0.9,
+            stagger: 0.1,
+            ease: 'expo.out',
+            scrollTrigger: { trigger: el, start: 'top 88%', once: true }
+          });
+        });
+        gsap.utils.toArray<HTMLElement>('[data-fade]').forEach((el) => {
+          gsap.from(el, {
+            opacity: 0,
+            y: 26,
+            filter: 'blur(6px)',
+            duration: 1,
+            ease: 'expo.out',
+            scrollTrigger: { trigger: el, start: 'top 92%', once: true }
+          });
+        });
+        gsap.utils.toArray<HTMLElement>('[data-grow]').forEach((el) => {
+          gsap.fromTo(
+            el,
+            { scale: 0.86, y: 40 },
+            { scale: 1, y: 0, ease: 'none', scrollTrigger: { trigger: el, start: 'top bottom', end: 'top 30%', scrub: 0.5 } }
+          );
+        });
+        const hero = document.querySelector('.hero');
+        if (hero) {
+          const tl = gsap.timeline({ scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: 0.4 } });
+          tl.to('.heroPortraitInner', { scale: 0.82, yPercent: -8, borderRadius: 40, ease: 'none' }, 0);
+          tl.to('.heroPortraitInner img', { scale: 1.16, ease: 'none' }, 0);
+          tl.to('.heroText', { y: -90, opacity: 0.15, filter: 'blur(6px)', ease: 'none' }, 0);
+        }
+      });
+      ScrollTrigger.refresh();
+    });
+
+    return () => {
+      off();
+      ctx?.revert();
+      navTriggers.forEach((t) => t.kill());
+    };
+  }, []);
+  return null;
+}
