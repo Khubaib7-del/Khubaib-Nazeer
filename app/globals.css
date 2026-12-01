@@ -451,7 +451,7 @@ html.loading .loaderRoot {
 }
 
 /* ---------- work ---------- */
-.work {
+.work[data-mode='flex'] {
   min-height: 100svh;
 }
 .workStage {
@@ -670,6 +670,9 @@ html.popOpen .nav {
   .popClose {
     display: inline-flex;
   }
+}
+.pop[data-by='click'] .popClose {
+  display: inline-flex;
 }
 .popBar {
   margin-top: 24px;

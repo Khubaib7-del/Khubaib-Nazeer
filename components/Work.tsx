@@ -36,7 +36,7 @@ function ProjectLinks({ p, onDemo, tabbable = true }: { p: Project; onDemo: (p: 
 export default function Work() {
   const [mode, setMode] = useState<Mode>('auto');
   const [active, setActive] = useState(0);
-  const [pop, setPop] = useState<{ index: number; from: HoverRect | null } | null>(null);
+  const [pop, setPop] = useState<{ index: number; from: HoverRect | null; by: 'hover' | 'click' } | null>(null);
   const [demo, setDemo] = useState<Project | null>(null);
   const [mounted, setMounted] = useState(false);
   const handle = useRef<FlexCarouselHandle | null>(null);
@@ -69,7 +69,7 @@ export default function Work() {
     };
   }, [mode]);
 
-  const openPop = useCallback((index: number, from: HoverRect | null) => {
+  const openPop = useCallback((index: number, from: HoverRect | null, by: 'hover' | 'click' = 'click') => {
     window.clearTimeout(hoverTimer.current);
     if (popOpen.current) return;
     popOpen.current = true;
@@ -78,7 +78,7 @@ export default function Work() {
     handle.current?.setPaused(true);
     getLenis()?.stop();
     document.documentElement.classList.add('popOpen');
-    setPop({ index, from });
+    setPop({ index, from, by });
   }, []);
 
   const closePop = useCallback(() => {
@@ -100,7 +100,7 @@ export default function Work() {
     (index: number, rect: HoverRect | null) => {
       window.clearTimeout(hoverTimer.current);
       if (index < 0 || popOpen.current) return;
-      hoverTimer.current = window.setTimeout(() => openPop(index, rect), 320);
+      hoverTimer.current = window.setTimeout(() => openPop(index, rect, 'hover'), 320);
     },
     [openPop]
   );
@@ -157,12 +157,20 @@ export default function Work() {
   }, [pop, closePop]);
 
   const entered = useRef(false);
+  const origin = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => {
     entered.current = false;
+    origin.current = null;
   }, [pop]);
 
+  // Hover-opened previews close when the pointer leaves them; click-opened ones stay until dismissed.
   const onBackdropMove = (e: React.PointerEvent) => {
-    if (e.pointerType !== 'mouse') return;
+    if (e.pointerType !== 'mouse' || pop?.by !== 'hover') return;
+    if (!origin.current) {
+      origin.current = { x: e.clientX, y: e.clientY };
+      return;
+    }
+    if (Math.hypot(e.clientX - origin.current.x, e.clientY - origin.current.y) < 40) return;
     const wrap = document.querySelector('.popWrap') as HTMLElement | null;
     if (!wrap) return;
     const r = wrap.getBoundingClientRect();
@@ -246,9 +254,9 @@ export default function Work() {
       {mounted &&
         p &&
         createPortal(
-          <div className="pop" role="dialog" aria-modal="true" aria-label={`${p.name} preview`}>
+          <div className="pop" role="dialog" aria-modal="true" aria-label={`${p.name} preview`} data-by={pop?.by}>
             <div className="popBackdrop" onClick={closePop} onPointerMove={onBackdropMove} onWheel={closePop} />
-            <div className="popWrap" onPointerEnter={() => (entered.current = true)} onPointerLeave={(e) => e.pointerType === 'mouse' && closePop()}>
+            <div className="popWrap" onPointerEnter={() => (entered.current = true)} onPointerLeave={(e) => e.pointerType === 'mouse' && pop?.by === 'hover' && closePop()}>
               <div className="popCard">
                 <video key={p.slug} src={p.loop} poster={p.poster} muted loop playsInline autoPlay preload="auto" aria-label={`${p.name} demo loop`} />
                 <span className="playing">
