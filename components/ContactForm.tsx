@@ -1,100 +1,120 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { profile } from '@/lib/content';
+import { EMAIL_RE, LIMITS } from '@/lib/contact';
+import CategorySelect from './CategorySelect';
 
-// Composes a Gmail draft only; the visitor reviews it and presses Send in Gmail.
-const singleLine = (v: string) => v.replace(/\s+/g, ' ').trim();
-const paragraphs = (v: string) =>
-  v
-    .replace(/\r\n?/g, '\n')
-    .split('\n')
-    .map((l) => l.replace(/[\t ]+/g, ' ').trim())
-    .join('\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+type State = { kind: 'idle' } | { kind: 'sending' } | { kind: 'sent' } | { kind: 'error'; message: string; mailto?: string };
 
-const CATEGORIES = ['Website', 'Web App', 'Android App', 'iOS App', 'AI / Automation', 'Other / Not sure yet'];
+const mailtoFor = (d: { name: string; email: string; category: string; details: string }) =>
+  `mailto:${profile.email}?${new URLSearchParams({
+    subject: `Project enquiry — ${d.category || 'Not specified'} — ${d.name}`,
+    body: `${d.details}\n\n${d.name}${d.email ? `\n${d.email}` : ''}`
+  })
+    .toString()
+    .replace(/\+/g, '%20')}`;
 
 export default function ContactForm() {
-  const [status, setStatus] = useState('');
+  const [state, setState] = useState<State>({ kind: 'idle' });
+  const [fields, setFields] = useState<Record<string, string>>({});
+  const catLabel = useId();
 
-  const draftUrl = (form: HTMLFormElement) => {
-    const data = new FormData(form);
-    const name = singleLine(String(data.get('name') || ''));
-    const email = singleLine(String(data.get('email') || ''));
-    const category = singleLine(String(data.get('category') || '')) || 'To be discussed';
-    const project = paragraphs(String(data.get('project') || '')) || 'I would like to discuss a project with you.';
-    const body = [
-      'Hi Khubaib,',
-      '',
-      'I’m interested in working with you on a project.',
-      '',
-      `Project category: ${category}`,
-      '',
-      'Project details:',
-      project,
-      '',
-      'Please let me know your availability and the next steps.',
-      '',
-      'Best regards,',
-      name || 'Your name',
-      ...(email ? [`Contact email: ${email}`] : [])
-    ].join('\n');
-    return `https://mail.google.com/mail/?${new URLSearchParams({
-      view: 'cm',
-      fs: '1',
-      to: profile.email,
-      su: `Project enquiry — ${category}${name ? ` — ${name}` : ''}`,
-      body
-    })}`;
+  const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (state.kind === 'sending') return;
+    const form = e.currentTarget;
+    const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    const d = { name: (data.name || '').trim(), email: (data.email || '').trim(), category: data.category || '', details: (data.details || '').trim(), company: data.company || '' };
+    const errs: Record<string, string> = {};
+    if (!d.name) errs.name = 'Please add your name.';
+    if (!EMAIL_RE.test(d.email)) errs.email = 'Please add a valid email address.';
+    if (d.details.length < 10) errs.details = 'Please add a few words about the project.';
+    setFields(errs);
+    if (Object.keys(errs).length) {
+      (form.querySelector(`[name="${Object.keys(errs)[0]}"]`) as HTMLElement | null)?.focus();
+      return;
+    }
+    setState({ kind: 'sending' });
+    try {
+      const res = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) });
+      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; fields?: Record<string, string>; fallback?: string };
+      if (res.ok && json.ok) {
+        form.reset();
+        setState({ kind: 'sent' });
+        return;
+      }
+      if (json.fields) setFields(json.fields);
+      setState({ kind: 'error', message: json.error || 'The message could not be sent.', mailto: mailtoFor(d) });
+    } catch {
+      setState({ kind: 'error', message: 'Network error — the message was not sent.', mailto: mailtoFor(d) });
+    }
   };
 
+  const err = (k: string) =>
+    fields[k] ? (
+      <span className="cerr" id={`cerr-${k}`}>
+        {fields[k]}
+      </span>
+    ) : null;
+  const sending = state.kind === 'sending';
+
   return (
-    <form
-      className="cform"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const form = e.currentTarget;
-        if (!form.reportValidity()) return;
-        window.open(draftUrl(form), '_blank', 'noopener');
-        setStatus('Review your draft and press Send in Gmail. If Gmail didn’t open, use the Email button. Your details are kept here.');
-      }}
-    >
+    <form className="cform" onSubmit={onSubmit} noValidate aria-busy={sending}>
       <div className="cgrid">
         <label>
           <span>Name</span>
-          <input name="name" autoComplete="name" required />
+          <input name="name" autoComplete="name" required maxLength={LIMITS.name} aria-invalid={!!fields.name} aria-describedby={fields.name ? 'cerr-name' : undefined} />
+          {err('name')}
         </label>
         <label>
           <span>Email</span>
-          <input name="email" type="email" autoComplete="email" required />
+          <input name="email" type="email" autoComplete="email" required maxLength={LIMITS.email} aria-invalid={!!fields.email} aria-describedby={fields.email ? 'cerr-email' : undefined} />
+          {err('email')}
         </label>
-        <label className="full">
-          <span>Project category</span>
-          <select name="category" defaultValue="">
-            <option value="" disabled>
-              Select a category
-            </option>
-            {CATEGORIES.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </label>
+        <div className="full cfield">
+          <span id={catLabel}>Project category</span>
+          <CategorySelect name="category" labelId={catLabel} />
+        </div>
         <label className="full">
           <span>Project details</span>
-          <textarea name="project" rows={4} required />
+          <textarea name="details" rows={4} required maxLength={LIMITS.details} aria-invalid={!!fields.details} aria-describedby={fields.details ? 'cerr-details' : undefined} />
+          {err('details')}
         </label>
+        {/* honeypot: hidden from people and assistive tech */}
+        <div className="hp" aria-hidden="true">
+          <label>
+            Company
+            <input name="company" tabIndex={-1} autoComplete="off" />
+          </label>
+        </div>
       </div>
       <div className="cfoot">
-        <button className="pill solid" type="submit">
-          Prepare enquiry in Gmail <span aria-hidden="true">↗</span>
+        <button className="pill solid csend" type="submit" disabled={sending}>
+          {sending ? (
+            <>
+              <span className="spin" aria-hidden="true" /> Sending…
+            </>
+          ) : (
+            <>
+              Send enquiry <span aria-hidden="true">↗</span>
+            </>
+          )}
         </button>
-        <p className="chint">Opens a formatted Gmail draft. Review it, then press Send in Gmail.</p>
       </div>
-      <p className="cstatus" role="status">
-        {status}
-      </p>
+      <div className="cstatus" role="status" aria-live="polite">
+        {state.kind === 'sent' && <p className="cok">Thanks — your message has been sent. You’ll get a reply at the email you entered.</p>}
+        {state.kind === 'error' && (
+          <p className="cbad">
+            {state.message}{' '}
+            {state.mailto && (
+              <>
+                You can <a href={state.mailto}>email it instead</a> to {profile.email}.
+              </>
+            )}
+          </p>
+        )}
+      </div>
     </form>
   );
 }
