@@ -63,13 +63,21 @@ export default function Certificates() {
 
   useEffect(() => {
     const root = rootRef.current!;
-    const ro = new ResizeObserver(() => {
+    const fit = () => {
+      // Card size follows the viewport (width and height) and the stage is always exactly
+      // as tall as the card plus room for its shadow, so the title below can never be covered.
       const w = root.clientWidth;
-      spread.current = w < 700 ? Math.min(150, w * 0.32) : 300;
-      root.style.setProperty('--cw', w < 700 ? `${Math.min(300, w * 0.74)}px` : '500px');
+      const vh = window.innerHeight;
+      const byHeight = Math.max(200, (vh - 380) * (900 / 695));
+      const cw = Math.round(w < 700 ? Math.min(300, w * 0.74, byHeight) : Math.min(500, w * 0.4, byHeight));
+      spread.current = w < 700 ? Math.min(150, w * 0.32) : Math.min(300, cw * 0.6);
+      root.style.setProperty('--cw', `${cw}px`);
+      root.style.height = `${Math.round((cw * 695) / 900) + 56}px`;
       layout(pos.current);
-    });
+    };
+    const ro = new ResizeObserver(fit);
     ro.observe(root);
+    window.addEventListener('resize', fit);
     layout(0);
     let timer = 0;
     let inView = false;
@@ -82,6 +90,7 @@ export default function Certificates() {
     }
     return () => {
       ro.disconnect();
+      window.removeEventListener('resize', fit);
       io.disconnect();
       window.clearInterval(timer);
       tween.current?.kill();
@@ -132,6 +141,7 @@ export default function Certificates() {
         className="depth"
         ref={rootRef}
         data-grow
+        data-cursor="Drag"
         role="group"
         aria-roledescription="carousel"
         aria-label="Certificates. Use the arrow keys to browse."
