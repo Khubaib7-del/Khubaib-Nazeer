@@ -1545,7 +1545,7 @@ html.popOpen .nav {
     transform: translate(-50%, -50%);
   }
   .work .workStage {
-    height: min(330px, 44svh);
+    height: min(300px, 40svh);
   }
   .work[data-mode='list'] .workStage {
     height: auto;

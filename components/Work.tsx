@@ -39,17 +39,21 @@ export default function Work() {
   const [pop, setPop] = useState<{ index: number; from: HoverRect | null; by: 'hover' | 'click' } | null>(null);
   const [demo, setDemo] = useState<Project | null>(null);
   const [mounted, setMounted] = useState(false);
+  const [narrow, setNarrow] = useState(false);
   const handle = useRef<FlexCarouselHandle | null>(null);
   const hoverTimer = useRef<number>(0);
   const popOpen = useRef(false);
+  const openedAt = useRef(0);
   const keyboardOpen = useRef(false);
   const sectionRef = useRef<HTMLElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     setMounted(true);
-    const desktop = window.matchMedia('(min-width: 900px) and (hover: hover) and (pointer: fine)').matches;
-    setMode(desktop && !prefersReducedMotion() && supportsFlex() ? 'flex' : 'list');
+    // The bending WebGL carousel runs everywhere WebGL2 exists (phones included, with touch
+    // drag, momentum and tap-to-preview); the flat snap row is only the no-WebGL fallback.
+    setNarrow(window.matchMedia('(max-width: 760px)').matches);
+    setMode(supportsFlex() ? 'flex' : 'list');
   }, []);
 
   // Scroll drives the carousel a little: page velocity nudges the drift while the section is on screen.
@@ -78,6 +82,7 @@ export default function Work() {
     handle.current?.setPaused(true);
     getLenis()?.stop();
     document.documentElement.classList.add('popOpen');
+    openedAt.current = performance.now();
     setPop({ index, from, by });
   }, []);
 
@@ -198,17 +203,20 @@ export default function Work() {
           <FlexCarousel
             items={items}
             preset="liquid"
-            cardHeight={0.46}
-            gap={14}
+            cardHeight={narrow ? 0.54 : 0.46}
+            {...(narrow ? { lensWidth: 0.88 } : {})}
+            gap={narrow ? 10 : 14}
             radius={16}
             fit="wide"
-            drift={36}
+            drift={narrow ? 26 : 36}
             onChange={(i) => setActive(i)}
             onHover={onHover}
             onSelect={(i, _it, rect) => openPop(i, rect)}
             onReady={(h) => (handle.current = h)}
             label="Selected work carousel. Use arrow keys to move and Enter to preview a project."
             className="flexHost"
+            cursorLabel="Drag"
+            cursorHoverLabel="View"
           />
         )}
         <ol className="workList" aria-label="Projects">
@@ -218,6 +226,7 @@ export default function Work() {
                 <button
                   type="button"
                   className="workThumb"
+                  data-cursor="View"
                   onClick={(e) => {
                     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
                     openPop(i, { left: r.left, top: r.top, width: r.width, height: r.height });
@@ -257,7 +266,14 @@ export default function Work() {
           <div className="pop" role="dialog" aria-modal="true" aria-label={`${p.name} preview`} data-by={pop?.by}>
             <div className="popBackdrop" onClick={closePop} onPointerMove={onBackdropMove} onWheel={closePop} />
             <div className="popWrap" onPointerEnter={() => (entered.current = true)} onPointerLeave={(e) => e.pointerType === 'mouse' && pop?.by === 'hover' && closePop()}>
-              <div className="popCard">
+              <div
+                className="popCard"
+                data-cursor="Play"
+                onClick={() => {
+                  // ignore the click that comes from the same tap that opened the preview
+                  if (performance.now() - openedAt.current > 450) openDemo(p);
+                }}
+              >
                 <video key={p.slug} src={p.loop} poster={p.poster} muted loop playsInline autoPlay preload="auto" aria-label={`${p.name} demo loop`} />
                 <span className="playing">
                   <i />
