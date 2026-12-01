@@ -58,6 +58,8 @@ export default function Loader() {
       p.style.strokeDasharray = `${lens[i]}`;
       p.style.strokeDashoffset = `${lens[i]}`;
     });
+    // Hidden from first paint until every stroke is reset, so the finished portrait never flashes.
+    draw.classList.add('ready');
 
     gsap.set(rule, { width: 0, xPercent: -50 });
     gsap.set(pcard, { ...start, opacity: 0, clipPath: 'inset(50% 0% 50% 0% round 24px)', borderRadius: 24 });

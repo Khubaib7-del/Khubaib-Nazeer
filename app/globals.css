@@ -578,6 +578,9 @@ html.loading .loaderRoot {
   pointer-events: none;
   max-width: none;
 }
+.ldraw:not(.ready) {
+  visibility: hidden;
+}
 .ldraw path {
   fill: none;
   stroke: var(--fg);
