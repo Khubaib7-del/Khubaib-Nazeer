@@ -269,9 +269,10 @@ export default function Work() {
               <div
                 className="popCard"
                 data-cursor="Play"
-                onClick={() => {
-                  // ignore the click that comes from the same tap that opened the preview
-                  if (performance.now() - openedAt.current > 450) openDemo(p);
+                onClick={(e) => {
+                  // not for the close button, and not the click from the same tap that opened the preview
+                  if ((e.target as Element).closest('button, a')) return;
+                  if (popOpen.current && performance.now() - openedAt.current > 450) openDemo(p);
                 }}
               >
                 <video key={p.slug} src={p.loop} poster={p.poster} muted loop playsInline autoPlay preload="auto" aria-label={`${p.name} demo loop`} />
