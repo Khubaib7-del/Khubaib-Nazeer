@@ -6,6 +6,7 @@ import Work from '@/components/Work';
 import Capabilities from '@/components/Capabilities';
 import Certificates from '@/components/Certificates';
 import Connect from '@/components/Connect';
+import Cursor from '@/components/Cursor';
 
 export default function Page() {
   return (
@@ -24,6 +25,7 @@ export default function Page() {
       </main>
       <SmoothScroll />
       <ScrollEffects />
+      <Cursor />
     </>
   );
 }

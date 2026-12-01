@@ -74,6 +74,9 @@ export interface FlexCarouselProps extends Partial<PresetValues> {
   onHover?: (index: number, rect: HoverRect | null) => void;
   onReady?: (handle: FlexCarouselHandle) => void;
   className?: string;
+  /** Labels for the custom cursor: shown over the carousel, and while a card is hovered. */
+  cursorLabel?: string;
+  cursorHoverLabel?: string;
   style?: CSSProperties;
   label?: string;
 }
@@ -333,6 +336,8 @@ const FlexCarousel = ({
   onHover,
   onReady,
   className = '',
+  cursorLabel,
+  cursorHoverLabel,
   style,
   label = 'Project carousel'
 }: FlexCarouselProps) => {
@@ -1245,6 +1250,8 @@ const FlexCarousel = ({
     <div
       ref={containerRef}
       className={className}
+      data-cursor={cursorLabel}
+      data-cursor-hover={cursorHoverLabel}
       style={{ position: 'relative', width: '100%', height: '100%', outline: 'none', touchAction: 'pan-y', userSelect: 'none', overflow: 'hidden', ...style }}
       role="region"
       aria-roledescription="carousel"
