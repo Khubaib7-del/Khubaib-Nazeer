@@ -7,7 +7,7 @@ import { prefersReducedMotion, whenLoaderDone } from '@/lib/scroll';
 
 gsap.registerPlugin(ScrollTrigger);
 
-// Scroll-scrubbed motion: word reveals, media that grows as its section arrives
+// Scroll-scrubbed motion: heading reveals, media that grows as its section arrives
 // (Mistral-style), hero parallax on the way out, and the active nav link.
 export default function ScrollEffects() {
   useEffect(() => {
@@ -32,16 +32,21 @@ export default function ScrollEffects() {
     let ctx: gsap.Context | null = null;
     const off = whenLoaderDone(() => {
       ctx = gsap.context(() => {
-        gsap.utils.toArray<HTMLElement>('[data-words]').forEach((el) => {
-          gsap.from(el.querySelectorAll('.w'), {
-            opacity: 0,
-            y: 50,
-            filter: 'blur(10px)',
-            duration: 0.9,
-            stagger: 0.1,
-            ease: 'expo.out',
-            scrollTrigger: { trigger: el, start: 'top 88%', once: true }
-          });
+        // Headings: each word rises out of its mask with a slight tilt that settles, staggered.
+        gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach((el) => {
+          gsap.fromTo(
+            el.querySelectorAll('.wm > .w'),
+            { yPercent: 118, rotate: 4, transformOrigin: '0% 100%' },
+            {
+              yPercent: 0,
+              rotate: 0,
+              duration: 1.25,
+              stagger: 0.09,
+              ease: 'expo.out',
+              clearProps: 'transform',
+              scrollTrigger: { trigger: el, start: 'top 88%', once: true }
+            }
+          );
         });
         gsap.utils.toArray<HTMLElement>('[data-fade]').forEach((el) => {
           gsap.from(el, {

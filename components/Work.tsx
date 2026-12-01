@@ -185,8 +185,8 @@ export default function Work() {
   return (
     <section id="work" className="section work" ref={sectionRef} data-mode={mode} aria-labelledby="work-title">
       <div className="secHead">
-        <h2 className="h2" id="work-title" data-words>
-          <span className="w">Selected</span> <span className="w serif">work</span>
+        <h2 className="h2" id="work-title" data-reveal>
+          <span className="wm"><span className="w">Selected</span></span> <span className="wm"><span className="w serif">work</span></span>
         </h2>
         <p className="note" data-fade>
           {workNote}

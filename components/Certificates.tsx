@@ -124,9 +124,8 @@ export default function Certificates() {
   return (
     <section id="certificates" className="section certs" aria-labelledby="certs-title">
       <div className="secHead">
-        <h2 className="h2" id="certs-title" data-words>
-          <span className="w">Certifi</span>
-          <span className="w serif tuck">cates</span>
+        <h2 className="h2" id="certs-title" data-reveal>
+          <span className="wm"><span className="w">Certificates</span></span>
         </h2>
       </div>
       <div

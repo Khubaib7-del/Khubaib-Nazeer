@@ -247,9 +247,8 @@ export default function Capabilities() {
   return (
     <section id="capabilities" className="section caps" ref={sec} aria-labelledby="caps-title" data-layout="flow">
       <div className="secHead">
-        <h2 className="h2" id="caps-title" data-words>
-          <span className="w">Capa</span>
-          <span className="w serif tuck">bilities</span>
+        <h2 className="h2" id="caps-title" data-reveal>
+          <span className="wm"><span className="w">Capabilities</span></span>
         </h2>
       </div>
       <div className="capsStage">
