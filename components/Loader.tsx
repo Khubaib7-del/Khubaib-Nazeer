@@ -30,7 +30,6 @@ export default function Loader() {
     const loader = el.querySelector('.loader') as HTMLElement;
     const lname = el.querySelector('.lname') as HTMLElement;
     const halves = [...el.querySelectorAll<HTMLElement>('.lhalf')];
-    const chars = [...el.querySelectorAll<HTMLElement>('.lc > span')];
     const rule = el.querySelector('.lrule') as HTMLElement;
     const draw = el.querySelector('.ldraw') as SVGSVGElement;
     const paths = [...draw.querySelectorAll<SVGPathElement>('path')];
@@ -60,7 +59,6 @@ export default function Loader() {
       p.style.strokeDashoffset = `${lens[i]}`;
     });
 
-    gsap.set(chars, { yPercent: 105 });
     gsap.set(rule, { width: 0, xPercent: -50 });
     gsap.set(pcard, { ...start, opacity: 0, clipPath: 'inset(50% 0% 50% 0% round 24px)', borderRadius: 24 });
     gsap.set(pimg, { scale: 1.12 });
@@ -81,7 +79,7 @@ export default function Loader() {
     };
 
     const tl = gsap.timeline({ onComplete: finish });
-    chars.forEach((c, i) => tl.to(c, { yPercent: 0, duration: 1, ease: 'expo.out' }, 0.25 + i * 0.05));
+    // The letters rise with a CSS animation from first paint (no JS wait); see .lc in globals.css.
     tl.to(rule, { width: narrow ? Math.min(260, vw * 0.6) : Math.min(560, vw * 0.39), duration: 1.2, ease: 'power2.inOut' }, 0.4);
     tl.to(rule, { opacity: 0, duration: 0.6, ease: 'power2.inOut' }, 1.6);
     tl.to(halves[0], narrow ? { y: -split, duration: 0.9, ease: 'power2.inOut' } : { x: -split, duration: 0.9, ease: 'power2.inOut' }, 1.6);
@@ -133,11 +131,11 @@ export default function Loader() {
     <div ref={root} className="loaderRoot" aria-hidden="true">
       <div className="loader">
         <div className="lname">
-          {HALVES.map((w) => (
+          {HALVES.map((w, h) => (
             <span className="lhalf" key={w}>
               {[...w].map((c, i) => (
                 <span className="lc" key={i}>
-                  <span>{c}</span>
+                  <span style={{ animationDelay: `${0.25 + (h * 7 + i) * 0.05}s` }}>{c}</span>
                 </span>
               ))}
             </span>
@@ -151,7 +149,7 @@ export default function Loader() {
         </svg>
       </div>
       <div className="pcard">
-        <img src={profile.portrait} alt="" width={1000} height={1000} decoding="async" fetchPriority="high" />
+        <img src={profile.portrait} srcSet="/media/profile/portrait-600.webp 600w, /media/profile/portrait.webp 1000w" sizes="(max-width: 760px) 92vw, 31vw" alt="" width={1000} height={1000} decoding="async" />
       </div>
     </div>
   );

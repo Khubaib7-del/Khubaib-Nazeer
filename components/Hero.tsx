@@ -43,7 +43,7 @@ export function Hero() {
       </div>
       <div className="heroPortrait" data-hero-portrait-wrap>
         <div className="heroPortraitInner" data-hero-portrait>
-          <img src={profile.portrait} alt="Portrait of Khubaib Nazeer" width={1000} height={1000} fetchPriority="high" decoding="async" />
+          <img src={profile.portrait} srcSet="/media/profile/portrait-600.webp 600w, /media/profile/portrait.webp 1000w" sizes="(max-width: 760px) 92vw, 31vw" alt="Portrait of Khubaib Nazeer" width={1000} height={1000} fetchPriority="high" decoding="async" />
         </div>
       </div>
     </section>

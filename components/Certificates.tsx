@@ -166,7 +166,7 @@ export default function Certificates() {
               onClick={() => !drag.current?.moved && go(i)}
               aria-hidden={i !== active}
             >
-              <img src={cert.image} alt={cert.alt} loading="lazy" decoding="async" width={900} height={695} draggable={false} />
+              <img src={cert.image} srcSet={`${cert.image.replace('.webp', '-600.webp')} 600w, ${cert.image} 900w`} sizes="(max-width: 700px) 300px, 500px" alt={cert.alt} loading="lazy" decoding="async" width={900} height={695} draggable={false} />
             </div>
           ))}
         </div>

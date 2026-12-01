@@ -225,7 +225,7 @@ export default function Work() {
                   aria-label={`Preview ${proj.name}`}
                   tabIndex={mode === 'flex' ? -1 : undefined}
                 >
-                  <img src={proj.poster} alt={`${proj.name} screenshot`} loading="lazy" decoding="async" width={640} height={400} />
+                  <img src={proj.poster} srcSet={`${proj.poster.replace('poster.webp', 'poster-640.webp')} 640w, ${proj.poster} 1280w`} sizes="(max-width: 760px) 82vw, 420px" alt={`${proj.name} screenshot`} loading="lazy" decoding="async" width={640} height={400} />
                 </button>
                 <div className="workText">
                   <h3 id={`p-${proj.slug}`}>{proj.name}</h3>

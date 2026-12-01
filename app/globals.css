@@ -366,6 +366,15 @@ html.loading .loaderRoot {
 }
 .lc > span {
   display: inline-block;
+  animation: lrise 1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes lrise {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: none;
+  }
 }
 .lrule {
   position: absolute;

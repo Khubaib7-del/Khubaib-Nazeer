@@ -4,26 +4,22 @@ import './globals.css';
 import { SITE_URL, profile, projects, certificates } from '@/lib/content';
 
 const anton = localFont({
-  src: '../fonts/anton.woff2',
+  src: '../fonts/anton-name.woff2',
   weight: '400',
   variable: '--font-anton',
   display: 'block',
   preload: true
 });
 const inter = localFont({
-  src: [
-    { path: '../fonts/inter-tight-400.woff2', weight: '400', style: 'normal' },
-    { path: '../fonts/inter-tight-500.woff2', weight: '500', style: 'normal' },
-    { path: '../fonts/inter-tight-700.woff2', weight: '700', style: 'normal' }
-  ],
+  src: '../fonts/inter-tight-var.woff2',
+  weight: '100 900',
   variable: '--font-inter',
   display: 'swap',
   preload: true
 });
 const serif = localFont({
   src: [
-    { path: '../fonts/instrument-serif-italic.woff2', weight: '400', style: 'italic' },
-    { path: '../fonts/instrument-serif.woff2', weight: '400', style: 'normal' }
+    { path: '../fonts/instrument-serif-italic.woff2', weight: '400', style: 'italic' }
   ],
   variable: '--font-serif',
   display: 'swap',
