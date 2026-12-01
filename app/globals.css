@@ -256,32 +256,39 @@ ol {
 .heroH1 {
   font-size: clamp(64px, 9.17vw, 150px);
   font-weight: 500;
-  letter-spacing: -0.045em;
-  line-height: 0.98;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  font-kerning: normal;
 }
-.heroLn {
+.rw {
   display: block;
-  overflow: hidden;
-  padding-bottom: 0.08em;
+  white-space: nowrap;
 }
-.heroLn > span {
+.rwLast {
+  font-weight: 300;
+  color: rgba(237, 235, 230, 0.72);
+}
+/* rolling letters: each glyph in its own mask, a copy stacked above it */
+.rc {
   display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding: 0.04em 0 0.1em;
+  margin: -0.04em 0 -0.1em;
 }
-.heroH1 .serif {
-  font-size: 1.136em;
-  letter-spacing: -0.02em;
-  line-height: 0.95;
-  padding-right: 0.08em;
+.rcIn {
+  position: relative;
+  display: inline-block;
+  will-change: transform;
 }
-.heroSub {
-  margin-top: clamp(28px, 3.9vw, 56px);
-  max-width: 470px;
-  font-size: clamp(17px, 1.39vw, 20px);
-  line-height: 1.5;
-  color: var(--mute);
+.rcIn::before {
+  content: attr(data-c);
+  position: absolute;
+  left: 0;
+  top: -115%;
 }
 .heroCtas {
-  margin-top: 24px;
+  margin-top: clamp(28px, 3.9vw, 56px);
   display: flex;
   gap: 10px;
   flex-wrap: wrap;
@@ -317,10 +324,9 @@ html.loading {
 html.loading .heroPortraitInner {
   opacity: 0;
 }
-html.loading .heroLn > span {
-  transform: translateY(110%);
+html.loading .rcIn {
+  transform: translateY(230%);
 }
-html.loading .heroSub,
 html.loading .heroCtas,
 html.loading .nav {
   opacity: 0;
@@ -436,19 +442,31 @@ html.loading .loaderRoot {
 .h2 {
   font-size: clamp(46px, 5.83vw, 96px);
   font-weight: 500;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.03em;
   line-height: 1;
-}
-.h2 .w {
-  display: inline-block;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
 }
 .h2 .serif {
   font-size: 1.12em;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   padding-right: 0.06em;
 }
-.h2 .tuck {
-  margin-left: -0.04em;
+/* heading reveal: each word rises out of its own mask */
+.wm {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding: 0.06em 0.04em 0.14em;
+  margin: -0.06em -0.04em -0.14em;
+}
+.wm > .w {
+  display: inline-block;
+  will-change: transform;
+}
+.light {
+  font-weight: 300;
+  color: rgba(237, 235, 230, 0.72);
 }
 .note {
   font-size: 17px;
@@ -1142,16 +1160,9 @@ html.popOpen .nav {
 .big {
   font-size: clamp(76px, 17.4vw, 280px);
   font-weight: 500;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.045em;
   line-height: 0.9;
-}
-.big .w {
-  display: inline-block;
-}
-.big .serif {
-  font-size: 1.08em;
-  letter-spacing: -0.03em;
-  padding-right: 0.04em;
+  font-kerning: normal;
 }
 .cmail {
   margin-top: 34px;
@@ -1283,8 +1294,8 @@ html.popOpen .nav {
   .heroH1 {
     font-size: clamp(64px, 19vw, 96px);
   }
-  .heroSub {
-    margin-top: 22px;
+  .heroCtas {
+    margin-top: 28px;
   }
   .heroPortrait {
     position: relative;

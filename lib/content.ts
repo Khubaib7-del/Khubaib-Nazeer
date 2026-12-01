@@ -8,7 +8,6 @@ export const profile = {
   name: 'Khubaib Nazeer',
   first: 'Khubaib',
   last: 'Nazeer',
-  intro: 'Co-founder of Oxyn UI. Based in Lahore, Pakistan.',
   description:
     'Khubaib Nazeer is the co-founder of Oxyn UI, a Rust UI component library for AI agents, and a BS Computer Science student at FAST NUCES Lahore. Portfolio of his projects: Oxyn UI, Thruline, GitAtlas, Echo Drift, CogniVision, Bite Balance, Goblin Grit and POP Rush.',
   email: 'khubaibnazeer8@gmail.com',

@@ -1,3 +1,4 @@
+import RollingName from './RollingName';
 import { profile } from '@/lib/content';
 
 export function Nav() {
@@ -23,15 +24,7 @@ export function Hero() {
   return (
     <section id="top" className="hero" aria-label="Introduction">
       <div className="heroText" data-hero-text>
-        <h1 className="heroH1">
-          <span className="heroLn">
-            <span>{profile.first}</span>
-          </span>{' '}
-          <span className="heroLn">
-            <span className="serif">{profile.last}</span>
-          </span>
-        </h1>
-        <p className="heroSub">{profile.intro}</p>
+        <RollingName />
         <div className="heroCtas">
           <a className="pill solid" href="#work">
             Explore my work <span aria-hidden="true">↓</span>

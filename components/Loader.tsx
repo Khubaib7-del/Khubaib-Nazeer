@@ -6,6 +6,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { LINE_PATHS, LINE_VIEWBOX } from '@/lib/lineArt';
 import { LOADER_DONE, getLenis } from '@/lib/scroll';
 import { profile } from '@/lib/content';
+import { hideRoll, rollIn } from '@/lib/roll';
 
 const HALVES = ['KHUBAIB', 'NAZEER'];
 
@@ -36,8 +37,7 @@ export default function Loader() {
     const pcard = el.querySelector('.pcard') as HTMLElement;
     const pimg = pcard.querySelector('img') as HTMLImageElement;
     const heroImg = document.querySelector('[data-hero-portrait]') as HTMLElement | null;
-    const heroLines = [...document.querySelectorAll<HTMLElement>('.heroLn > span')];
-    const heroSub = document.querySelector('.heroSub');
+    const heroName = document.querySelector('[data-roll]') as HTMLElement | null;
     const heroCtas = document.querySelector('.heroCtas');
     const nav = document.querySelector('.nav');
 
@@ -62,8 +62,14 @@ export default function Loader() {
     gsap.set(rule, { width: 0, xPercent: -50 });
     gsap.set(pcard, { ...start, opacity: 0, clipPath: 'inset(50% 0% 50% 0% round 24px)', borderRadius: 24 });
     gsap.set(pimg, { scale: 1.12 });
-    gsap.set(heroLines, { yPercent: 110 });
-    gsap.set([heroSub, heroCtas], { opacity: 0, y: 26, filter: 'blur(6px)' });
+    if (heroName) hideRoll(heroName);
+    let rolled = false;
+    const roll = () => {
+      if (rolled || !heroName) return;
+      rolled = true;
+      rollIn(heroName);
+    };
+    gsap.set(heroCtas, { opacity: 0, y: 26, filter: 'blur(6px)' });
     gsap.set(nav, { opacity: 0, y: -16, filter: 'blur(6px)' });
 
     let finished = false;
@@ -71,7 +77,8 @@ export default function Loader() {
       if (finished) return;
       finished = true;
       html.classList.remove('loading');
-      gsap.set([...heroLines, heroSub, heroCtas, nav], { clearProps: 'all' });
+      roll();
+      gsap.set([heroCtas, nav], { clearProps: 'all' });
       if (heroImg) heroImg.style.opacity = '1';
       getLenis()?.start();
       window.dispatchEvent(new Event(LOADER_DONE));
@@ -96,11 +103,9 @@ export default function Loader() {
       tl.to(pcard, { ...tgt, borderRadius: 28, duration: 1.4, ease: 'power2.inOut' }, 4.8);
       tl.to(pimg, { scale: 1.06, duration: 1.4, ease: 'power2.inOut' }, 4.8);
     }, 4.8);
-    tl.to(heroLines[0] ?? {}, { yPercent: 0, duration: 1.1, ease: 'expo.out' }, 5.5);
-    tl.to(heroLines[1] ?? {}, { yPercent: 0, duration: 1.1, ease: 'expo.out' }, 5.62);
+    tl.add(roll, 5.35);
     tl.to(nav, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1, ease: 'expo.out' }, 5.8);
-    tl.to(heroSub, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1, ease: 'expo.out' }, 5.9);
-    tl.to(heroCtas, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1, ease: 'expo.out' }, 6.1);
+    tl.to(heroCtas, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1, ease: 'expo.out' }, 6.0);
     tl.add(() => {
       if (heroImg) heroImg.style.opacity = '1';
     }, 6.2);
