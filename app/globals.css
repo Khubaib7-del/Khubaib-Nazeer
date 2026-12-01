@@ -186,6 +186,142 @@ ol {
   fill: var(--fg);
 }
 
+/* ---------- custom cursor (fine pointers only) ---------- */
+.cursor {
+  display: none;
+}
+html.hasCursor .cursor {
+  display: block;
+}
+/* a modal <dialog> sits in the top layer above the custom cursor, so the native one returns there */
+html.hasCursor:has(dialog[open]) .cursor {
+  display: none;
+}
+html.hasCursor:not(:has(dialog[open])),
+html.hasCursor:not(:has(dialog[open])) * {
+  cursor: none !important;
+}
+html.hasCursor input:not([type='checkbox']):not([type='radio']):not([type='submit']),
+html.hasCursor textarea {
+  cursor: text !important;
+}
+.cDot,
+.cRing {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 300;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s var(--ease);
+}
+html.cursorIn .cDot,
+html.cursorIn .cRing {
+  opacity: 1;
+}
+.cDot {
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: #fff;
+  mix-blend-mode: difference;
+}
+.cRing {
+  width: 38px;
+  height: 38px;
+  margin: -19px 0 0 -19px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cRing::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  mix-blend-mode: difference;
+  transition: transform 0.45s var(--ease), background 0.35s var(--ease), border-color 0.35s var(--ease), opacity 0.35s var(--ease);
+}
+.cLabel {
+  position: relative;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: #0c0c0e;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.3s var(--ease), transform 0.4s var(--ease);
+  white-space: nowrap;
+}
+.cRing[data-state='link']::before {
+  transform: scale(1.55);
+  background: rgba(255, 255, 255, 0.12);
+}
+html.cursorIn .cDot[data-state='link'],
+html.cursorIn .cDot[data-state='label'],
+html.cursorIn .cDot[data-state='text'],
+html.cursorIn .cRing[data-state='text'] {
+  opacity: 0;
+}
+.cRing[data-state='label']::before {
+  transform: scale(2.3);
+  background: var(--fg);
+  border-color: var(--fg);
+  mix-blend-mode: normal;
+  box-shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.6);
+}
+.cRing[data-state='label'] .cLabel {
+  opacity: 1;
+  transform: none;
+}
+.cRing.down::before {
+  transform: scale(0.8);
+}
+.cRing[data-state='label'].down::before {
+  transform: scale(2.1);
+}
+
+/* ---------- liquid glass ---------- */
+.glass {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.07) 100%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%) brightness(1.05);
+  backdrop-filter: blur(22px) saturate(180%) brightness(1.05);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.32),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.06),
+    inset 0 0 18px rgba(255, 255, 255, 0.05),
+    0 12px 34px -12px rgba(0, 0, 0, 0.7),
+    0 2px 6px rgba(0, 0, 0, 0.25);
+}
+/* refraction-like rim: a gradient hairline that is brighter on the top-left and bottom-right */
+.glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.08) 32%, rgba(255, 255, 255, 0.03) 60%, rgba(255, 255, 255, 0.3));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+  z-index: -1;
+}
+/* soft specular sheen across the top half */
+.glass::after {
+  content: '';
+  position: absolute;
+  inset: 1px 1px 50%;
+  border-radius: inherit;
+  background: radial-gradient(120% 140% at 30% -40%, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 60%);
+  pointer-events: none;
+  z-index: -1;
+}
+
 /* ---------- nav ---------- */
 .nav {
   position: fixed;
@@ -193,39 +329,33 @@ ol {
   left: 0;
   right: 0;
   top: 0;
-  height: 108px;
-  padding: 32px clamp(20px, 3.33vw, 48px) 0;
+  padding: 18px clamp(12px, 3.33vw, 48px) 0;
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  justify-content: center;
   font-size: 15px;
   pointer-events: none;
 }
-.nav::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 -10px;
-  background: linear-gradient(to bottom, rgba(12, 12, 14, 0.85), rgba(12, 12, 14, 0));
-  pointer-events: none;
-  z-index: -1;
-}
-.nav > * {
+.navBar {
   pointer-events: auto;
+  width: min(100%, 1180px);
+  height: 60px;
+  border-radius: 999px;
+  padding: 0 8px 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
 }
 .navName {
   font-weight: 500;
-  height: 44px;
-  display: inline-flex;
-  align-items: center;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
 }
 .navLinks {
   display: flex;
-  gap: 30px;
-  height: 44px;
+  gap: 28px;
   align-items: center;
-  color: var(--mute);
+  color: var(--mute2);
   margin-left: auto;
-  margin-right: clamp(20px, 13vw, 190px);
 }
 .navLinks a {
   transition: color 0.3s var(--ease);
@@ -234,10 +364,45 @@ ol {
 .navLinks a.on {
   color: var(--fg);
 }
-.nav .pill {
-  background: rgba(12, 12, 14, 0.4);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+.social {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.navSocial {
+  padding-left: 14px;
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+}
+.socialIc {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--fg);
+  transition: background 0.25s var(--ease), transform 0.25s var(--ease);
+}
+.socialIc:hover {
+  background: rgba(255, 255, 255, 0.1);
+  transform: translateY(-1px);
+}
+.socialIc svg {
+  width: 18px;
+  height: 18px;
+}
+.navCta.pill {
+  height: 44px;
+}
+.socialPill svg {
+  width: 17px;
+  height: 17px;
+}
+.pill.solid .icFill {
+  fill: #0c0c0e;
+}
+.pill.solid .icStroke {
+  stroke: #0c0c0e;
 }
 
 /* ---------- hero ---------- */
@@ -478,8 +643,10 @@ html.loading .loaderRoot {
 }
 
 /* ---------- work ---------- */
-.work[data-mode='flex'] {
-  min-height: 100svh;
+@media (min-width: 761px) {
+  .work[data-mode='flex'] {
+    min-height: 100svh;
+  }
 }
 .workStage {
   position: relative;
@@ -539,14 +706,12 @@ html.loading .loaderRoot {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
 }
-@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
-  html.js:not(.rm) .work[data-mode='auto'] .workList {
-    position: absolute !important;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-  }
+html.js .work[data-mode='auto'] .workList {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
 }
 .work[data-mode='list'] .workStage {
   height: auto;
@@ -1100,7 +1265,7 @@ html.popOpen .nav {
 }
 .depth {
   position: relative;
-  height: clamp(300px, 52vh, 520px);
+  height: calc(var(--cw) * 0.7722 + 56px);
   perspective: 1400px;
   margin-top: 20px;
   cursor: grab;
@@ -1133,8 +1298,10 @@ html.popOpen .nav {
   pointer-events: none;
 }
 .cmeta {
+  position: relative;
+  z-index: 2;
   text-align: center;
-  margin-top: 18px;
+  margin-top: 22px;
   padding: 0 20px;
   min-height: 130px;
 }
@@ -1265,21 +1432,52 @@ html.popOpen .nav {
 .foot a:hover {
   color: var(--fg);
 }
+.foot {
+  align-items: center;
+}
+.footSocial .socialIc {
+  width: 38px;
+  height: 38px;
+  color: var(--mute2);
+}
+.footSocial .icFill {
+  fill: currentColor;
+}
+.footSocial .icStroke {
+  stroke: currentColor;
+}
 
 /* ---------- responsive ---------- */
-@media (max-width: 980px) {
+@media (max-width: 1080px) {
   .navLinks {
-    margin-right: 24px;
-    gap: 20px;
+    gap: 18px;
+  }
+  .navCta.pill {
+    display: none;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 860px) {
   .navLinks {
     display: none;
   }
+  .navSocial {
+    margin-left: auto;
+    border-left: 0;
+    padding-left: 0;
+  }
+}
+@media (max-width: 760px) {
   .nav {
-    height: 88px;
-    padding-top: 20px;
+    padding-top: 12px;
+  }
+  .navBar {
+    height: 54px;
+    padding: 0 6px 0 18px;
+    gap: 8px;
+  }
+  .socialIc {
+    width: 38px;
+    height: 38px;
   }
   .hero {
     height: auto;
@@ -1345,6 +1543,21 @@ html.popOpen .nav {
   }
   .popWrap {
     transform: translate(-50%, -50%);
+  }
+  .work .workStage {
+    height: min(330px, 44svh);
+  }
+  .work[data-mode='list'] .workStage {
+    height: auto;
+  }
+  .workMeta {
+    margin-top: -10px;
+  }
+  .workMetaTitle {
+    font-size: 24px;
+  }
+  .workMetaSub {
+    font-size: 14px;
   }
 }
 

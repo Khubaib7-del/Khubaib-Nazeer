@@ -1,21 +1,25 @@
+import SocialLinks from './SocialLinks';
 import RollingName from './RollingName';
 import { profile } from '@/lib/content';
 
 export function Nav() {
   return (
     <header className="nav">
-      <a className="navName" href="#top" aria-label="Khubaib Nazeer, back to top">
-        {profile.name}
-      </a>
-      <nav className="navLinks" aria-label="Sections">
-        <a href="#work">Work</a>
-        <a href="#capabilities">Capabilities</a>
-        <a href="#certificates">Certificates</a>
-        <a href="#contact">Contact</a>
-      </nav>
-      <a className="pill" href="#contact">
-        Get in touch <span aria-hidden="true">↗</span>
-      </a>
+      <div className="glass navBar">
+        <a className="navName" href="#top" aria-label="Khubaib Nazeer, back to top">
+          {profile.name}
+        </a>
+        <nav className="navLinks" aria-label="Sections">
+          <a href="#work">Work</a>
+          <a href="#capabilities">Capabilities</a>
+          <a href="#certificates">Certificates</a>
+          <a href="#contact">Contact</a>
+        </nav>
+        <SocialLinks className="navSocial" />
+        <a className="pill solid navCta" href="#contact">
+          Get in touch <span aria-hidden="true">↗</span>
+        </a>
+      </div>
     </header>
   );
 }
