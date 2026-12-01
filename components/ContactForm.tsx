@@ -2,7 +2,7 @@
 
 import { useId, useState } from 'react';
 import { profile } from '@/lib/content';
-import { EMAIL_RE, LIMITS } from '@/lib/contact';
+import { EMAIL_RE, HONEYPOT, LIMITS, MIN_DETAILS } from '@/lib/contact';
 import CategorySelect from './CategorySelect';
 
 type State = { kind: 'idle' } | { kind: 'sending' } | { kind: 'sent' } | { kind: 'error'; message: string; mailto?: string };
@@ -25,21 +25,23 @@ export default function ContactForm() {
     if (state.kind === 'sending') return;
     const form = e.currentTarget;
     const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
-    const d = { name: (data.name || '').trim(), email: (data.email || '').trim(), category: data.category || '', details: (data.details || '').trim(), company: data.company || '' };
+    const d = { name: (data.name || '').trim(), email: (data.email || '').trim(), category: data.category || '', details: (data.details || '').trim(), [HONEYPOT]: data[HONEYPOT] || '' };
     const errs: Record<string, string> = {};
     if (!d.name) errs.name = 'Please add your name.';
     if (!EMAIL_RE.test(d.email)) errs.email = 'Please add a valid email address.';
-    if (d.details.length < 10) errs.details = 'Please add a few words about the project.';
+    if (d.details.length < MIN_DETAILS) errs.details = 'Please add a few words about the project.';
     setFields(errs);
     if (Object.keys(errs).length) {
+      setState({ kind: 'error', message: 'Please check the highlighted fields.' });
       (form.querySelector(`[name="${Object.keys(errs)[0]}"]`) as HTMLElement | null)?.focus();
       return;
     }
     setState({ kind: 'sending' });
     try {
       const res = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) });
-      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; fields?: Record<string, string>; fallback?: string };
-      if (res.ok && json.ok) {
+      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; id?: string; error?: string; fields?: Record<string, string>; fallback?: string };
+      // Only a real send (Resend returned an id) counts as success.
+      if (res.ok && json.ok && json.id) {
         form.reset();
         setState({ kind: 'sent' });
         return;
@@ -84,8 +86,8 @@ export default function ContactForm() {
         {/* honeypot: hidden from people and assistive tech */}
         <div className="hp" aria-hidden="true">
           <label>
-            Company
-            <input name="company" tabIndex={-1} autoComplete="off" />
+            Leave this field empty
+            <input name={HONEYPOT} type="text" tabIndex={-1} autoComplete="off" defaultValue="" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" />
           </label>
         </div>
       </div>

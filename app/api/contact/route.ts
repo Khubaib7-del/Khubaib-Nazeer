@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { CATEGORIES, EMAIL_RE, LIMITS } from '@/lib/contact';
+import { CATEGORIES, EMAIL_RE, HONEYPOT, LIMITS, MIN_DETAILS } from '@/lib/contact';
 import { profile } from '@/lib/content';
 
 export const runtime = 'nodejs';
@@ -43,8 +43,11 @@ export async function POST(req: Request) {
     return fail(400, 'Invalid request.');
   }
 
-  // Honeypot: real visitors never see or fill this field. Pretend success to bots.
-  if (oneLine(body.company)) return NextResponse.json({ ok: true });
+  // Honeypot: hidden from people, ignored by autofill. Bots that fill it get a quiet success.
+  if (oneLine(body[HONEYPOT])) {
+    console.warn('contact: honeypot filled, message dropped', { len: oneLine(body[HONEYPOT]).length });
+    return NextResponse.json({ ok: true, dropped: true });
+  }
 
   const name = oneLine(body.name);
   const email = oneLine(body.email).toLowerCase();
@@ -56,7 +59,7 @@ export async function POST(req: Request) {
   if (!name) errors.name = 'Please add your name.';
   else if (name.length > LIMITS.name) errors.name = 'That name is too long.';
   if (!email || !EMAIL_RE.test(email) || email.length > LIMITS.email) errors.email = 'Please add a valid email address.';
-  if (details.length < 10) errors.details = 'Please add a few words about the project.';
+  if (details.length < MIN_DETAILS) errors.details = 'Please add a few words about the project.';
   else if (details.length > LIMITS.details) errors.details = `Please keep it under ${LIMITS.details} characters.`;
   if (Object.keys(errors).length) return fail(422, 'Please check the highlighted fields.', { fields: errors });
 
@@ -91,12 +94,13 @@ export async function POST(req: Request) {
       }),
       signal: AbortSignal.timeout(10000)
     });
-    if (!res.ok) {
-      const detail = await res.text().catch(() => '');
-      console.error('Resend error', res.status, detail.slice(0, 300));
+    const out = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
+    if (!res.ok || !out.id) {
+      console.error('contact: Resend error', res.status, JSON.stringify(out).slice(0, 300));
       return fail(502, 'The message could not be sent right now.', { fallback: 'mailto' });
     }
-    return NextResponse.json({ ok: true });
+    console.log('contact: sent', { id: out.id, category });
+    return NextResponse.json({ ok: true, id: out.id });
   } catch (e) {
     console.error('Resend request failed', e);
     return fail(502, 'The message could not be sent right now.', { fallback: 'mailto' });
