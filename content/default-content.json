@@ -1,0 +1,514 @@
+{
+  "profile": {
+    "name": "Khubaib Nazeer",
+    "role": "UI/UX Designer & Frontend Developer",
+    "positioning": "Designer who builds. Interfaces with intent, from first sketch to shipped code.",
+    "status": {
+      "text": "Open to UI/UX roles",
+      "visible": true
+    },
+    "location": "Lahore, Pakistan",
+    "university": "BS Computer Science · FAST NUCES Lahore",
+    "portrait": "/media/profile/portrait.webp",
+    "socials": {
+      "github": "https://github.com/Khubaib7-del",
+      "linkedin": "https://www.linkedin.com/in/khubaib-nazeer-039b47384/"
+    }
+  },
+  "about": {
+    "lines": [
+      "I’m Khubaib Nazeer, a developer building thoughtful websites and software.",
+      "TODO(khubaib)",
+      "TODO(khubaib)"
+    ],
+    "focus": "TODO(khubaib)"
+  },
+  "projects": [
+    {
+      "slug": "oxyn-ui",
+      "title": "Oxyn UI",
+      "status": "published",
+      "featured": true,
+      "role": "TODO(khubaib)",
+      "year": "TODO(khubaib)",
+      "team": "Co-founded with Ismail Qureshi",
+      "tags": [
+        "Rust",
+        "Dioxus",
+        "GPUI"
+      ],
+      "stack": "Rust, Dioxus, GPUI, CLI, MCP",
+      "description": "Rust UI components for AI agents, with 338 components, 96 screens, 20 blocks, a CLI and an MCP server.",
+      "poster": {
+        "src": "/media/projects/oxyn-ui/oxyn-poster.webp",
+        "width": 1440,
+        "height": 900
+      },
+      "demo": "/media/projects/oxyn-ui/oxyn-demo.mp4",
+      "loop": "/media/projects/oxyn-ui/oxyn-loop.mp4",
+      "liveUrl": "https://oxynui.com",
+      "repoUrl": "https://github.com/ismailqureshi72/Oxyn"
+    },
+    {
+      "slug": "gitatlas",
+      "title": "GitAtlas",
+      "status": "published",
+      "role": "TODO(khubaib)",
+      "year": "TODO(khubaib)",
+      "team": "TODO(khubaib)",
+      "tags": [
+        "React",
+        "Three.js",
+        "TypeScript"
+      ],
+      "description": "Transforms GitHub repos into interactive 3D worlds — city mode, force-directed graphs, and a Git timeline constellation, all running client-side.",
+      "stack": "React, Three.js, TypeScript",
+      "deployment": "Deployed on Vercel",
+      "poster": {
+        "src": "/media/projects/gitatlas/poster.webp",
+        "width": 1600,
+        "height": 728
+      },
+      "demo": "/media/projects/gitatlas/demo.mp4",
+      "repoUrl": "https://github.com/Khubaib7-del/GitAtlas",
+      "liveUrl": "https://git-atlas-nu.vercel.app"
+    },
+    {
+      "slug": "thruline",
+      "title": "Thruline",
+      "status": "published",
+      "role": "TODO(khubaib)",
+      "year": "TODO(khubaib)",
+      "team": "TODO(khubaib)",
+      "tags": [
+        "Rust",
+        "TypeScript",
+        "VS Code Extension"
+      ],
+      "description": "A companion layer for AI coding agents — persistent decision logs, a review queue, context-health monitoring, and cross-agent memory via MCP.",
+      "stack": "Rust, TypeScript, MCP",
+      "deployment": "Docs on Vercel",
+      "poster": {
+        "src": "/media/projects/thruline/poster.webp",
+        "width": 550,
+        "height": 462
+      },
+      "demo": "/media/projects/thruline/demo.mp4",
+      "repoUrl": "https://github.com/Khubaib7-del/thruline",
+      "liveUrl": "https://thruline-steel.vercel.app"
+    },
+    {
+      "slug": "cognivision",
+      "title": "CogniVision",
+      "status": "published",
+      "role": "TODO(khubaib)",
+      "year": "TODO(khubaib)",
+      "team": "TODO(khubaib)",
+      "tags": [
+        "Python",
+        "Computer Vision",
+        "AI"
+      ],
+      "description": "Live student attention & cheating-behavior detection — EfficientNet-B2 + custom YOLOv8 dual-detector pipeline with a FastAPI dashboard. 90.1% validation accuracy.",
+      "stack": "Python, PyTorch, YOLOv8",
+      "deployment": "Source on GitHub",
+      "poster": {
+        "src": "/media/projects/cognivision/poster.webp",
+        "width": 1242,
+        "height": 337
+      },
+      "demo": "/media/projects/cognivision/demo.mp4",
+      "repoUrl": "https://github.com/Khubaib7-del/Cognivision"
+    },
+    {
+      "slug": "echo-drift",
+      "title": "Echo Drift",
+      "status": "published",
+      "role": "TODO(khubaib)",
+      "year": "TODO(khubaib)",
+      "team": "TODO(khubaib)",
+      "tags": [
+        "React",
+        "TypeScript",
+        "PixiJS (WebGL)"
+      ],
+      "description": "A WebGL puzzle platformer — your past movements record as an \"echo\" that becomes a hazard you must outmaneuver to fix the timeline.",
+      "stack": "React, TypeScript, PixiJS",
+      "deployment": "Deployed on Vercel",
+      "poster": {
+        "src": "/media/projects/echo-drift/poster.webp",
+        "width": 949,
+        "height": 436
+      },
+      "demo": "/media/projects/echo-drift/demo.mp4",
+      "repoUrl": "https://github.com/Khubaib7-del/Echo-Drift",
+      "liveUrl": "https://echo-drift.vercel.app"
+    },
+    {
+      "slug": "bite-balance",
+      "title": "Bite Balance",
+      "status": "published",
+      "role": "TODO(khubaib)",
+      "year": "TODO(khubaib)",
+      "team": "TODO(khubaib)",
+      "tags": [
+        "Full-stack",
+        "React + Node + PostgreSQL"
+      ],
+      "description": "A full-stack meal planning and nutrition tracking app — JWT auth, a PostgreSQL-backed API, and a React dashboard.",
+      "stack": "React, Node, PostgreSQL",
+      "deployment": "Source on GitHub",
+      "poster": {
+        "src": "/media/projects/bite-balance/poster.webp",
+        "width": 952,
+        "height": 412
+      },
+      "demo": "/media/projects/bite-balance/demo.mp4",
+      "repoUrl": "https://github.com/Khubaib7-del/Bite-Balance"
+    },
+    {
+      "slug": "algo-visualizer",
+      "title": "AlgoViz",
+      "status": "published",
+      "role": "TODO(khubaib)",
+      "year": "TODO(khubaib)",
+      "team": "TODO(khubaib)",
+      "tags": [
+        "Vanilla HTML",
+        "CSS",
+        "JS"
+      ],
+      "description": "Visualizes search algorithms (DFS, BFS, A*, UCS, IDS) and AI game theory (Minimax, Alpha-Beta pruning) on an interactive grid.",
+      "stack": "HTML, CSS, JS",
+      "deployment": "Live on GitHub Pages",
+      "poster": {
+        "src": "/media/projects/algo-visualizer/poster.webp",
+        "width": 940,
+        "height": 439
+      },
+      "demo": "/media/projects/algo-visualizer/demo.mp4",
+      "repoUrl": "https://github.com/Khubaib7-del/ALGORITHM-VISUALIZER",
+      "liveUrl": "https://khubaib7-del.github.io/ALGORITHM-VISUALIZER/"
+    },
+    {
+      "slug": "os-scheduler-visualizer",
+      "title": "OS Scheduler Visualizer",
+      "status": "published",
+      "role": "TODO(khubaib)",
+      "year": "TODO(khubaib)",
+      "team": "TODO(khubaib)",
+      "tags": [
+        "Vanilla HTML",
+        "CSS",
+        "JS"
+      ],
+      "description": "Animated visualizer for CPU scheduling algorithms (FCFS, SJF, SRTF, Round Robin) with live Gantt charts and per-process statistics.",
+      "stack": "HTML, CSS, JS, SVG",
+      "deployment": "Live on GitHub Pages",
+      "poster": {
+        "src": "/media/projects/os-scheduler-visualizer/poster.webp",
+        "width": 947,
+        "height": 437
+      },
+      "demo": "/media/projects/os-scheduler-visualizer/demo.mp4",
+      "repoUrl": "https://github.com/Khubaib7-del/OS-Scheduler-Visualizer",
+      "liveUrl": "https://khubaib7-del.github.io/OS-Scheduler-Visualizer/"
+    },
+    {
+      "slug": "pop-rush",
+      "title": "POP Rush",
+      "status": "published",
+      "role": "TODO(khubaib)",
+      "year": "TODO(khubaib)",
+      "team": "TODO(khubaib)",
+      "tags": [
+        "x86 Assembly"
+      ],
+      "description": "A balloon-popping arcade game written entirely in x86 Assembly — 3 modes, a 3-level Time Attack mode with ramping speed, and full screen-state flow.",
+      "stack": "x86 Assembly",
+      "deployment": "Source on GitHub",
+      "poster": {
+        "src": "/media/projects/pop-rush/poster.webp",
+        "width": 960,
+        "height": 600
+      },
+      "demo": "/media/projects/pop-rush/demo.mp4",
+      "repoUrl": "https://github.com/Khubaib7-del/POP-RUSH"
+    },
+    {
+      "slug": "goblin-grit",
+      "title": "Goblin Grit",
+      "status": "published",
+      "role": "TODO(khubaib)",
+      "year": "TODO(khubaib)",
+      "team": "TODO(khubaib)",
+      "tags": [
+        "Game Development",
+        "Retro Pixel Platformer"
+      ],
+      "description": "A pixel-art adventure with platforming, jumping, and slash combat. Play the browser build or watch the gameplay demo.",
+      "stack": "Browser game",
+      "deployment": "Deployed on Vercel",
+      "poster": {
+        "src": "/media/projects/goblin-grit/poster.webp",
+        "width": 1600,
+        "height": 688
+      },
+      "demo": "/media/projects/goblin-grit/demo.mp4",
+      "repoUrl": "https://github.com/Khubaib7-del/Goblin-Grit",
+      "liveUrl": "https://goblin-grit.vercel.app"
+    },
+    {
+      "slug": "next-project",
+      "title": "TODO(khubaib)",
+      "status": "draft",
+      "role": "TODO(khubaib)",
+      "year": "TODO(khubaib)",
+      "team": "TODO(khubaib)",
+      "tags": [],
+      "description": "TODO(khubaib)"
+    }
+  ],
+  "certificates": [
+    {
+      "id": "certificate-1",
+      "title": "Foundations of AI Engineering",
+      "issuer": "Packt · Coursera",
+      "date": "Professional credential",
+      "alt": "Foundations of AI Engineering — Packt, via Coursera",
+      "verifyUrl": "https://coursera.org/verify/UCK2NXR06ZTV",
+      "image": {
+        "src": "/media/certificates/certificate-1.webp",
+        "width": 1400,
+        "height": 1082
+      },
+      "thumbnail": {
+        "src": "/media/certificates/certificate-1-thumb.webp",
+        "width": 480,
+        "height": 371
+      }
+    },
+    {
+      "id": "certificate-2",
+      "title": "Intro to Programming",
+      "issuer": "Kaggle",
+      "date": "August 3, 2026",
+      "alt": "Intro to Programming — Kaggle, August 3, 2026",
+      "image": {
+        "src": "/media/certificates/certificate-2.webp",
+        "width": 1400,
+        "height": 863
+      },
+      "thumbnail": {
+        "src": "/media/certificates/certificate-2-thumb.webp",
+        "width": 480,
+        "height": 296
+      }
+    },
+    {
+      "id": "certificate-3",
+      "title": "AI Foundations",
+      "issuer": "OpenAI Academy",
+      "date": "August 2, 2026",
+      "alt": "AI Foundations — OpenAI Academy, August 2, 2026",
+      "verifyUrl": "https://academy.openai.com/public/certificate/mpfnob41w5",
+      "image": {
+        "src": "/media/certificates/certificate-3.webp",
+        "width": 1400,
+        "height": 989
+      },
+      "thumbnail": {
+        "src": "/media/certificates/certificate-3-thumb.webp",
+        "width": 480,
+        "height": 339
+      }
+    },
+    {
+      "id": "certificate-4",
+      "title": "Supervised Machine Learning",
+      "issuer": "DeepLearning.AI · Stanford · Coursera",
+      "date": "July 29, 2026",
+      "alt": "Supervised Machine Learning: Regression and Classification — DeepLearning.AI and Stanford University, via Coursera, July 29, 2026",
+      "image": {
+        "src": "/media/certificates/certificate-4.webp",
+        "width": 1400,
+        "height": 1082
+      },
+      "thumbnail": {
+        "src": "/media/certificates/certificate-4-thumb.webp",
+        "width": 480,
+        "height": 371
+      }
+    },
+    {
+      "id": "certificate-5",
+      "title": "Google AI Professional Certificate",
+      "issuer": "Google · Coursera",
+      "date": "July 15, 2026",
+      "alt": "Google AI Professional Certificate — Google, via Coursera, July 15, 2026",
+      "verifyUrl": "https://coursera.org/verify/professional-cert/M6QQFIEAX05Y",
+      "image": {
+        "src": "/media/certificates/certificate-5.webp",
+        "width": 1400,
+        "height": 1082
+      },
+      "thumbnail": {
+        "src": "/media/certificates/certificate-5-thumb.webp",
+        "width": 480,
+        "height": 371
+      }
+    }
+  ],
+  "capabilities": [
+    {
+      "title": "Design",
+      "skills": [
+        {
+          "name": "UI/UX",
+          "detail": "TODO(khubaib)"
+        },
+        {
+          "name": "Interaction",
+          "detail": "TODO(khubaib)"
+        },
+        {
+          "name": "Motion",
+          "detail": "TODO(khubaib)"
+        },
+        {
+          "name": "Prototyping",
+          "detail": "TODO(khubaib)"
+        }
+      ]
+    },
+    {
+      "title": "Frontend",
+      "skills": [
+        {
+          "name": "HTML5",
+          "detail": "Semantic structure that keeps ambitious visual work usable and understandable.",
+          "icon": "/media/skills/html5-original.svg"
+        },
+        {
+          "name": "CSS3",
+          "detail": "Responsive systems, dimensional surfaces, typography, and the motion between states.",
+          "icon": "/media/skills/css3-original.svg"
+        },
+        {
+          "name": "JavaScript",
+          "detail": "Motion, interfaces, visualizers, and browser experiences that respond in real time.",
+          "icon": "/media/skills/javascript-original.svg"
+        },
+        {
+          "name": "Tailwind",
+          "detail": "Fast, consistent UI composition through constrained utility systems.",
+          "icon": "/media/skills/tailwindcss-original.svg"
+        },
+        {
+          "name": "Bootstrap",
+          "detail": "Practical responsive foundations for rapidly shaping application screens.",
+          "icon": "/media/skills/bootstrap-original.svg"
+        }
+      ]
+    },
+    {
+      "title": "Backend & Data",
+      "skills": [
+        {
+          "name": "Node.js",
+          "detail": "JavaScript beyond the browser for APIs, tooling, and application services.",
+          "icon": "/media/skills/nodejs-original.svg"
+        },
+        {
+          "name": "Express.js",
+          "detail": "Lean HTTP services and APIs connecting interfaces to application logic.",
+          "icon": "/media/skills/express-original.svg"
+        },
+        {
+          "name": "PostgreSQL",
+          "detail": "Relational storage for full-stack projects that need structure and dependable queries.",
+          "icon": "/media/skills/postgresql-original.svg"
+        },
+        {
+          "name": "MongoDB",
+          "detail": "Flexible document storage for projects whose data changes shape quickly.",
+          "icon": "/media/skills/mongodb-original.svg"
+        },
+        {
+          "name": "Mongoose",
+          "detail": "Schema and validation around MongoDB data inside Node applications.",
+          "icon": "/media/skills/mongoose-original.svg"
+        },
+        {
+          "name": "MongoDB Atlas",
+          "detail": "Hosted document databases for deployed prototypes and connected applications.",
+          "icon": "/media/skills/mongodb-atlas-logo.png"
+        },
+        {
+          "name": "SQL",
+          "detail": "Queries and relational thinking for reliable application data."
+        }
+      ]
+    },
+    {
+      "title": "Systems & Languages",
+      "skills": [
+        {
+          "name": "C",
+          "detail": "Precise foundations for memory, data structures, and low-level problem solving.",
+          "icon": "/media/skills/c-original.svg"
+        },
+        {
+          "name": "C++",
+          "detail": "Object-oriented and performance-minded programs, from coursework to interactive simulations.",
+          "icon": "/media/skills/cplusplus-original.svg"
+        },
+        {
+          "name": "Python",
+          "detail": "My main language for computer vision, machine learning experiments, and fast prototypes.",
+          "icon": "/media/skills/python-original.svg"
+        },
+        {
+          "name": "Assembly",
+          "detail": "A closer look at registers, memory, instructions, and what software asks of hardware.",
+          "icon": "/media/skills/asm-logo.png"
+        },
+        {
+          "name": "Git",
+          "detail": "Small, traceable changes and a recoverable history while ideas evolve.",
+          "icon": "/media/skills/git-original.svg"
+        },
+        {
+          "name": "GitHub",
+          "detail": "Repository collaboration, project presentation, and shipping work in public.",
+          "icon": "/media/skills/github-original.svg"
+        },
+        {
+          "name": "VS Code",
+          "detail": "The everyday workspace where code, debugging, terminals, and extensions meet.",
+          "icon": "/media/skills/vscode-original.svg"
+        },
+        {
+          "name": "PyCharm",
+          "detail": "A focused Python environment for larger experiments and structured debugging.",
+          "icon": "/media/skills/pycharm-original.svg"
+        },
+        {
+          "name": "Postman",
+          "detail": "Testing request flows and debugging APIs before the interface depends on them.",
+          "icon": "/media/skills/postman-original.svg"
+        }
+      ]
+    }
+  ],
+  "contact": {
+    "email": "khubaibnazeer8@gmail.com",
+    "categories": [
+      "UI/UX role",
+      "Freelance project",
+      "Collaboration",
+      "Other"
+    ]
+  },
+  "githubNote": "20+ public repositories. Profile README, an academic CS resource (in progress), and more."
+}

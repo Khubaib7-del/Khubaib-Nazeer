@@ -1,0 +1,57 @@
+@import "../styles/tokens.css";
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ink); color: var(--paper); font: 1rem/1.55 var(--font-geist-sans), sans-serif; }
+a { color: inherit; text-underline-offset: .28em; }
+a:hover { color: var(--signal); }
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
+h1, h2, h3, p { margin-block: 0 1rem; }
+h1, h2, h3 { line-height: 1.04; letter-spacing: -.04em; font-weight: 600; overflow-wrap: anywhere; }
+h2 { font-size: var(--section-title); margin-bottom: 2rem; }
+h3 { font-size: clamp(1.35rem, 2.2vw, 2rem); }
+img { display: block; max-inline-size: 100%; height: auto; }
+.wrap { width: min(100%, 100rem); padding-inline: var(--edge); margin-inline: auto; }
+.skip { position: absolute; inset: .5rem auto auto .5rem; z-index: 5; padding: .65rem 1rem; background: var(--ink); transform: translateY(-200%); }
+.skip:focus { transform: none; }
+.site-header, .site-footer { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-block: 1rem; }
+.site-header { min-height: 4rem; border-bottom: 1px solid var(--hairline); }
+.site-header ul, .links { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; list-style: none; margin: 0; padding: 0; }
+.site-header a { text-decoration: none; display: inline-flex; min-height: 2rem; align-items: center; }
+.site-header nav a { color: var(--muted); }
+.site-header a:is(:hover, :focus-visible) { color: var(--signal); }
+.wordmark { font-weight: 600; }
+.hero { min-height: calc(100svh - 5rem); padding-block: 2rem clamp(2rem, 7vh, 5rem); display: grid; align-content: space-between; gap: 2rem; }
+.hero h1 { font-size: var(--display); line-height: .91; letter-spacing: -.072em; text-transform: uppercase; }
+.asterisk { display: inline-block; font-size: .55em; vertical-align: top; line-height: .9; color: var(--signal); }
+.instrument { font: .75rem/1.5 var(--font-geist-mono), monospace; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.hero .instrument { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; }
+.lead { font-size: clamp(1.1rem, 2.2vw, 1.65rem); line-height: 1.35; max-width: 38ch; }
+.status { display: flex; align-items: center; gap: .6rem; margin: 0; }
+.status span { width: .45rem; aspect-ratio: 1; background: var(--signal); border-radius: 50%; }
+.section { padding-block: var(--section-space); border-top: 1px solid var(--hairline); }
+.about { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter); }
+.work-grid, .skill-grid { display: grid; gap: var(--gutter); grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; margin: 0 0 1.5rem; padding: 0; }
+.skill-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.project, .card { border: 1px solid var(--hairline); height: 100%; }
+.poster, .certificate { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: var(--ink); }
+.certificate { object-fit: contain; margin-bottom: 1.25rem; }
+.project-copy, .card { padding: clamp(1rem, 2vw, 2rem); }
+.muted { color: var(--muted); }
+.skills { display: grid; gap: .5rem; list-style: none; padding: 0; }
+.skills li { display: flex; gap: .65rem; align-items: baseline; }
+.skills img { flex: none; align-self: flex-start; margin-top: .28rem; }
+summary { cursor: pointer; }
+summary:hover { color: var(--signal); }
+.primary { padding: .8rem 1.4rem; border-radius: 99px; background: var(--signal); color: var(--ink); display: inline-block; text-decoration: none; font-weight: 600; }
+.primary:hover { color: var(--ink); background: var(--paper); }
+.site-footer { border-top: 1px solid var(--hairline); }
+.site-footer p { margin: 0; }
+@media (max-width: 1100px) { .work-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  .site-header, .site-footer { align-items: flex-start; flex-direction: column; }
+  .site-header ul { gap: .25rem 1rem; }
+  .hero { min-height: calc(100svh - 7rem); }
+  .hero .instrument { flex-direction: column; }
+  .work-grid, .skill-grid, .about { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 350px) { .hero h1 { font-size: 12vw; } }
