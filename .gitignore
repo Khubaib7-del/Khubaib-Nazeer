@@ -18,3 +18,21 @@ assets/videos/*.mp4
 # edits needed. This folder itself isn't part of the deployed site.
 Course_Certificates/
 .claude/
+
+# Next.js and local QA
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+playwright-report/
+test-results/
+.lighthouse/
+.env*
+!.env.example
+
+# Owner source drops
+/Oxyn.mp4
+/PLAN.md
+/Profile Picture.jpeg
+/portfolio-cinematic-kit.zip
+/portfolio-cinematic-kit/

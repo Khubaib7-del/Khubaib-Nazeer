@@ -1,0 +1,14 @@
+:root {
+  color-scheme: dark;
+  --ink: #0b0b0c;
+  --paper: #edebe6;
+  --signal: #c8ff4d;
+  --muted: #8a8780;
+  --hairline: rgb(237 235 230 / .1);
+  --gutter: 24px;
+  --edge: clamp(1rem, 4vw, 4rem);
+  --section-space: clamp(4rem, 9vw, 9rem);
+  --display: clamp(2.6rem, 10.1vw, 10rem);
+  --section-title: clamp(2.25rem, 6vw, 6rem);
+}
+@media (max-width: 700px) { :root { --gutter: 16px; } }
