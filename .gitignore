@@ -1,38 +1,12 @@
-# OS junk
-.DS_Store
-Thumbs.db
-
-# Editor
-.vscode/
-
-# Demo videos — all compressed to *-web.mp4 (0.9–5MB each) and self-hosted.
-# Raw originals stay excluded: bite-balance.mp4 (174MB) and
-# algo-visualizer.mp4 (109MB) exceed GitHub's 100MB limit.
-# All *-web.mp4 versions are allow-listed.
-assets/videos/*.mp4
-!assets/videos/*-web.mp4
-
-# Local drop zone for candidate certificate images not ready to publish yet.
-# To go live: copy the file into assets/certificates/ and name it the next
-# number (1.jpg, 2.jpg, ...) — js/certificates.js auto-discovers it, no code
-# edits needed. This folder itself isn't part of the deployed site.
-Course_Certificates/
-.claude/
-
-# Next.js and local QA
 node_modules/
 .next/
-next-env.d.ts
+out/
 *.tsbuildinfo
-playwright-report/
-test-results/
-.lighthouse/
+next-env.d.ts
 .env*
 !.env.example
-
-# Owner source drops
-/Oxyn.mp4
-/PLAN.md
-/Profile Picture.jpeg
-/portfolio-cinematic-kit.zip
-/portfolio-cinematic-kit/
+.vercel
+.DS_Store
+npm-debug.log*
+/test-results/
+/playwright-report/

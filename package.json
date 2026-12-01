@@ -1,46 +1,26 @@
 {
-  "name": "khubaib-nazeer-protfolio",
-  "version": "1.0.0",
-  "description": "Cinematic UI/UX and frontend portfolio for Khubaib Nazeer.",
+  "name": "khubaib-nazeer-portfolio",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Portfolio of Khubaib Nazeer, co-founder of Oxyn UI, based in Lahore, Pakistan.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
-    "test:e2e": "playwright test",
-    "media:optimize": "node scripts/optimize-images.mjs"
+    "typecheck": "tsc --noEmit"
   },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/Khubaib7-del/Khubaib-Nazeer.git"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "module",
-  "bugs": {
-    "url": "https://github.com/Khubaib7-del/Khubaib-Nazeer/issues"
-  },
-  "homepage": "https://github.com/Khubaib7-del/Khubaib-Nazeer#readme",
   "dependencies": {
-    "geist": "1.9.2",
+    "gsap": "3.15.1",
+    "lenis": "1.3.30",
     "next": "16.4.6",
+    "ogl": "1.0.11",
     "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "sharp": "0.35.6",
-    "zod": "4.6.7"
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.14.1",
-    "@playwright/test": "1.65.1",
-    "@types/node": "26.6.11",
+    "@types/node": "22.19.1",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "eslint": "9.39.5",
-    "eslint-config-next": "16.4.6",
-    "lighthouse": "13.6.0",
-    "typescript": "6.0.3"
-  },
-  "private": true
+    "typescript": "5.9.3"
+  }
 }
