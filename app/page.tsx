@@ -1,0 +1,29 @@
+import { Hero, Nav } from '@/components/Hero';
+import Loader from '@/components/Loader';
+import SmoothScroll from '@/components/SmoothScroll';
+import ScrollEffects from '@/components/ScrollEffects';
+import Work from '@/components/Work';
+import Capabilities from '@/components/Capabilities';
+import Certificates from '@/components/Certificates';
+import Connect from '@/components/Connect';
+
+export default function Page() {
+  return (
+    <>
+      <a className="skip" href="#work">
+        Skip to work
+      </a>
+      <Loader />
+      <Nav />
+      <main id="main">
+        <Hero />
+        <Work />
+        <Capabilities />
+        <Certificates />
+        <Connect />
+      </main>
+      <SmoothScroll />
+      <ScrollEffects />
+    </>
+  );
+}
