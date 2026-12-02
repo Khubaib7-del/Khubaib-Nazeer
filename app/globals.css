@@ -1052,7 +1052,8 @@ html.popOpen .nav {
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 60px 120px -30px rgba(0, 0, 0, 0.9);
   transform-origin: 50% 50%;
 }
-.popCard video {
+.popCard video,
+.popCard > img {
   width: 100%;
   height: 100%;
   object-fit: cover;

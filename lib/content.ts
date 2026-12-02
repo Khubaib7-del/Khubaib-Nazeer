@@ -9,11 +9,10 @@ export const profile = {
   first: 'Khubaib',
   last: 'Nazeer',
   description:
-    'Khubaib Nazeer is the co-founder of Oxyn UI, a Rust UI component library for AI agents, and a BS Computer Science student at FAST NUCES Lahore. Portfolio of his projects: Oxyn UI, Thruline, GitAtlas, Echo Drift, CogniVision, Bite Balance, Goblin Grit and POP Rush.',
+    'Khubaib Nazeer is a full-stack engineer based in Lahore, Pakistan. He co-built Oxyn UI, a Rust UI component library for AI agents, with Ismail Qureshi.',
   email: 'khubaibnazeer8@gmail.com',
   location: 'Lahore, Pakistan',
-  university: 'FAST NUCES Lahore',
-  degree: 'BS Computer Science',
+  jobTitle: 'Full-Stack Engineer',
   portrait: '/media/profile/portrait.webp',
   portraitJpg: '/media/profile/portrait-600.jpg',
   links: {
@@ -32,10 +31,13 @@ export type Project = {
   tech: string[];
   live?: string;
   github?: string;
-  loop: string;
-  demo: string;
+  /** Hover loop and full demo; absent for projects with no live build to record (poster only). */
+  loop?: string;
+  demo?: string;
   poster: string;
 };
+
+const poster = (slug: string) => ({ poster: `/media/projects/${slug}/poster.webp` });
 
 const media = (slug: string) => ({
   loop: `/media/projects/${slug}/loop.mp4`,
@@ -49,7 +51,7 @@ export const projects: Project[] = [
     name: 'Oxyn UI',
     oneLiner: 'Rust UI components for AI agents',
     description:
-      'A Rust UI component library for AI agents: chat, tool calls, approvals and live runs for Dioxus and GPUI apps. Co-founded with Ismail Qureshi.',
+      'A Rust UI component library for AI agents: chat, tool calls, approvals and live runs for Dioxus and GPUI apps. Co-built with Ismail Qureshi.',
     tech: ['Rust', 'Dioxus', 'GPUI', 'CLI', 'MCP'],
     live: 'https://oxynui.com',
     github: 'https://github.com/ismailqureshi72/Oxyn',
@@ -78,22 +80,11 @@ export const projects: Project[] = [
     ...media('gitatlas')
   },
   {
-    slug: 'echo-drift',
-    name: 'Echo Drift',
-    oneLiner: 'A WebGL puzzle platformer',
-    description:
-      'A WebGL puzzle platformer: your past movements record as an "echo" that becomes a hazard you must outmaneuver to fix the timeline.',
-    tech: ['React', 'TypeScript', 'PixiJS'],
-    live: 'https://echo-drift.vercel.app',
-    github: 'https://github.com/Khubaib7-del/Echo-Drift',
-    ...media('echo-drift')
-  },
-  {
     slug: 'cognivision',
     name: 'CogniVision',
     oneLiner: 'Live attention and cheating-behavior detection',
     description:
-      'Live student attention and cheating-behavior detection: an EfficientNet-B2 and custom YOLOv8 dual-detector pipeline with a FastAPI dashboard. 90.1% validation accuracy.',
+      'Live attention and cheating-behavior detection: an EfficientNet-B2 and custom YOLOv8 dual-detector pipeline with a FastAPI dashboard. 90.1% validation accuracy.',
     tech: ['Python', 'PyTorch', 'YOLOv8', 'FastAPI'],
     github: 'https://github.com/Khubaib7-del/Cognivision',
     ...media('cognivision')
@@ -109,6 +100,27 @@ export const projects: Project[] = [
     ...media('bite-balance')
   },
   {
+    slug: 'pop-rush',
+    name: 'POP Rush',
+    oneLiner: 'A balloon-popping arcade game',
+    description:
+      'A balloon-popping arcade game written entirely in x86 Assembly: 3 modes, a 3-level Time Attack mode with ramping speed, and full screen-state flow.',
+    tech: ['x86 Assembly'],
+    github: 'https://github.com/Khubaib7-del/POP-RUSH',
+    ...media('pop-rush')
+  },
+  {
+    slug: 'echo-drift',
+    name: 'Echo Drift',
+    oneLiner: 'A WebGL puzzle platformer',
+    description:
+      'A WebGL puzzle platformer: your past movements record as an "echo" that becomes a hazard you must outmaneuver to fix the timeline.',
+    tech: ['React', 'TypeScript', 'PixiJS'],
+    live: 'https://echo-drift.vercel.app',
+    github: 'https://github.com/Khubaib7-del/Echo-Drift',
+    ...media('echo-drift')
+  },
+  {
     slug: 'goblin-grit',
     name: 'Goblin Grit',
     oneLiner: 'A pixel-art adventure with slash combat',
@@ -119,18 +131,49 @@ export const projects: Project[] = [
     ...media('goblin-grit')
   },
   {
-    slug: 'pop-rush',
-    name: 'POP Rush',
-    oneLiner: 'A balloon-popping arcade game',
+    slug: 'eigencore',
+    name: 'EigenCore',
+    oneLiner: 'Local AI models on your own computer',
     description:
-      'A balloon-popping arcade game written entirely in x86 Assembly: 3 modes, a 3-level Time Attack mode with ramping speed, and full screen-state flow.',
-    tech: ['x86 Assembly'],
-    github: 'https://github.com/Khubaib7-del/POP-RUSH',
-    ...media('pop-rush')
+      'A CPU-first LLM runtime with a CLI chat and a Windows desktop app: download a model and chat with it entirely on your own computer, with no account and no cloud.',
+    tech: ['Python', 'llama.cpp', 'React', 'TypeScript'],
+    github: 'https://github.com/Khubaib7-del/EigenCore',
+    ...poster('eigencore')
+  },
+  {
+    slug: 'selvard',
+    name: 'Selvard',
+    oneLiner: 'A privacy-first Android security shield',
+    description:
+      'A local-first Android security app: on-device link heuristics, app-permission review and sample DNS filtering, with optional identity-exposure checks only after separate consent.',
+    tech: ['Kotlin', 'Jetpack Compose', 'Room'],
+    github: 'https://github.com/Khubaib7-del/Selvard',
+    ...poster('selvard')
+  },
+  {
+    slug: 'oveko',
+    name: 'Oveko Writer',
+    oneLiner: 'A desktop document editor and the Oveko site',
+    description:
+      'A Windows desktop document editor with live paginated DOCX editing, local save and recovery, templates, version restore and PDF export, plus the Oveko site that presents it.',
+    tech: ['Electron', 'React', 'Vite', 'Next.js'],
+    live: 'https://oveko.vercel.app',
+    ...media('oveko')
+  },
+  {
+    slug: 'grain-to-mountain',
+    name: 'AI Engineering — From Grain to Mountain',
+    oneLiner: 'A free, prerequisite-led AI engineering curriculum',
+    description:
+      'A free, prerequisite-led AI engineering curriculum with a learning-companion app for the web and Android.',
+    tech: ['TypeScript', 'React Native', 'Expo', 'Supabase'],
+    live: 'https://ai-engineering-grain-to-mountain.vercel.app',
+    github: 'https://github.com/Khubaib7-del/AI-Engineering---From-Grain-to-Mountain',
+    ...media('grain-to-mountain')
   }
 ];
 
-export const workNote = 'Eight projects, from Rust component kits to x86 games.';
+export const workNote = 'Twelve projects, from Rust component kits to x86 games.';
 
 export type Certificate = {
   title: string;
@@ -188,7 +231,7 @@ export const certificates: Certificate[] = [
 
 export type StackItem = { id: string; name: string; color: string; icon: string };
 
-/** Tech with real evidence in his repos and projects, grouped into the four beam clusters. Logos in /media/stack (Simple Icons / Devicon, original brand colours; near-black marks drawn in #EDEBE6). */
+/** Tech he uses (his own choices, 2026-12-02), grouped into the four beam clusters. Logos in /media/stack (Simple Icons / Devicon, original brand colours; near-black marks drawn in #EDEBE6). */
 export const stackGroups: { key: string; items: StackItem[] }[] = [
   {
     key: 'languages',
@@ -217,8 +260,10 @@ export const stackGroups: { key: string; items: StackItem[] }[] = [
       { id: 'gsap', name: 'GSAP', color: '#0AE448', icon: '/media/stack/gsap.svg' },
       { id: 'electron', name: 'Electron', color: '#47848F', icon: '/media/stack/electron.svg' },
       { id: 'jetpackcompose', name: 'Jetpack Compose', color: '#4285F4', icon: '/media/stack/jetpackcompose.svg' },
+      { id: 'dioxus', name: 'Dioxus', color: '#00A7D6', icon: '/media/stack/dioxus.webp' },
       { id: 'zustand', name: 'Zustand', color: '#8B5E3C', icon: '/media/stack/zustand.webp' },
-      { id: 'vite', name: 'Vite', color: '#9135FF', icon: '/media/stack/vite.svg' }
+      { id: 'vite', name: 'Vite', color: '#9135FF', icon: '/media/stack/vite.svg' },
+      { id: 'figma', name: 'Figma', color: '#F24E1E', icon: '/media/stack/figma.svg' }
     ]
   },
   {
@@ -227,8 +272,13 @@ export const stackGroups: { key: string; items: StackItem[] }[] = [
       { id: 'nodejs', name: 'Node.js', color: '#5FA04E', icon: '/media/stack/nodejs.svg' },
       { id: 'express', name: 'Express', color: '#EDEBE6', icon: '/media/stack/express.svg' },
       { id: 'fastapi', name: 'FastAPI', color: '#009688', icon: '/media/stack/fastapi.svg' },
+      { id: 'fastify', name: 'Fastify', color: '#EDEBE6', icon: '/media/stack/fastify.svg' },
+      { id: 'prisma', name: 'Prisma', color: '#EDEBE6', icon: '/media/stack/prisma.svg' },
       { id: 'postgresql', name: 'PostgreSQL', color: '#4169E1', icon: '/media/stack/postgresql.svg' },
+      { id: 'mysql', name: 'MySQL', color: '#4479A1', icon: '/media/stack/mysql.svg' },
       { id: 'sqlite', name: 'SQLite', color: '#0F80CC', icon: '/media/stack/sqlite.svg' },
+      { id: 'mongodb', name: 'MongoDB', color: '#47A248', icon: '/media/stack/mongodb.svg' },
+      { id: 'redis', name: 'Redis', color: '#FF4438', icon: '/media/stack/redis.svg' },
       { id: 'supabase', name: 'Supabase', color: '#3FCF8E', icon: '/media/stack/supabase.svg' },
       { id: 'docker', name: 'Docker', color: '#6172FF', icon: '/media/stack/docker.svg' },
       { id: 'vercel', name: 'Vercel', color: '#EDEBE6', icon: '/media/stack/vercel.svg' },
@@ -244,9 +294,13 @@ export const stackGroups: { key: string; items: StackItem[] }[] = [
       { id: 'huggingface', name: 'Hugging Face', color: '#FFD21E', icon: '/media/stack/huggingface.svg' },
       { id: 'onnx', name: 'ONNX', color: '#005CED', icon: '/media/stack/onnx.svg' },
       { id: 'mcp', name: 'MCP', color: '#EDEBE6', icon: '/media/stack/mcp.svg' },
+      { id: 'claude', name: 'Claude Code', color: '#D97757', icon: '/media/stack/claude.svg' },
+      { id: 'openai', name: 'OpenAI Codex', color: '#EDEBE6', icon: '/media/stack/openai.svg' },
+      { id: 'hark', name: 'Hark', color: '#EDEBE6', icon: '/media/stack/hark.webp' },
       { id: 'git', name: 'Git', color: '#F03C2E', icon: '/media/stack/git.svg' },
       { id: 'github', name: 'GitHub', color: '#EDEBE6', icon: '/media/stack/github.svg' },
-      { id: 'playwright', name: 'Playwright', color: '#2EAD33', icon: '/media/stack/playwright.svg' }
+      { id: 'playwright', name: 'Playwright', color: '#2EAD33', icon: '/media/stack/playwright.svg' },
+      { id: 'vitest', name: 'Vitest', color: '#6E9F18', icon: '/media/stack/vitest.svg' }
     ]
   }
 ];

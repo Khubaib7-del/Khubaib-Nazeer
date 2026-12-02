@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'Khubaib Nazeer — Portfolio',
     short_name: 'Khubaib Nazeer',
-    description: 'Portfolio of Khubaib Nazeer, co-founder of Oxyn UI, based in Lahore, Pakistan.',
+    description: 'Portfolio of Khubaib Nazeer, a full-stack engineer based in Lahore, Pakistan.',
     start_url: '/',
     display: 'standalone',
     background_color: '#0C0C0E',

@@ -1,6 +1,6 @@
 # Khubaib Nazeer — Portfolio
 
-Source for [khubaibnazeer.me](https://khubaibnazeer.me): the portfolio of Khubaib Nazeer, co-founder of [Oxyn UI](https://oxynui.com), based in Lahore, Pakistan.
+Source for [khubaibnazeer.me](https://khubaibnazeer.me): the portfolio of Khubaib Nazeer, a full-stack engineer based in Lahore, Pakistan, who co-built [Oxyn UI](https://oxynui.com).
 
 ## Stack
 

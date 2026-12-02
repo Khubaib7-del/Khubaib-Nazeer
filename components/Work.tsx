@@ -26,9 +26,11 @@ function ProjectLinks({ p, onDemo, tabbable = true }: { p: Project; onDemo: (p: 
           <GitHubIcon />
         </a>
       )}
-      <button type="button" className="ic lglass" data-glass onClick={() => onDemo(p)} aria-label={`Watch the ${p.name} video demo`} title="Video demo" tabIndex={t}>
-        <VideoIcon />
-      </button>
+      {p.demo && (
+        <button type="button" className="ic lglass" data-glass onClick={() => onDemo(p)} aria-label={`Watch the ${p.name} video demo`} title="Video demo" tabIndex={t}>
+          <VideoIcon />
+        </button>
+      )}
     </div>
   );
 }
@@ -268,18 +270,24 @@ export default function Work() {
             <div className="popWrap" onPointerEnter={() => (entered.current = true)} onPointerLeave={(e) => e.pointerType === 'mouse' && pop?.by === 'hover' && closePop()}>
               <div
                 className="popCard"
-                data-cursor="Play"
+                data-cursor={p.demo ? 'Play' : undefined}
                 onClick={(e) => {
                   // not for the close button, and not the click from the same tap that opened the preview
                   if ((e.target as Element).closest('button, a')) return;
-                  if (popOpen.current && performance.now() - openedAt.current > 450) openDemo(p);
+                  if (p.demo && popOpen.current && performance.now() - openedAt.current > 450) openDemo(p);
                 }}
               >
-                <video key={p.slug} src={p.loop} poster={p.poster} muted loop playsInline autoPlay preload="auto" aria-label={`${p.name} demo loop`} />
-                <span className="playing">
-                  <i />
-                  Playing demo
-                </span>
+                {p.loop ? (
+                  <>
+                    <video key={p.slug} src={p.loop} poster={p.poster} muted loop playsInline autoPlay preload="auto" aria-label={`${p.name} demo loop`} />
+                    <span className="playing">
+                      <i />
+                      Playing demo
+                    </span>
+                  </>
+                ) : (
+                  <img key={p.slug} src={p.poster} alt={`${p.name} screenshot`} decoding="async" />
+                )}
                 <button type="button" className="popClose ic lglass" data-glass onClick={closePop} aria-label="Close preview">
                   <CloseIcon />
                 </button>
@@ -311,7 +319,7 @@ export default function Work() {
           if (e.target === e.currentTarget) dialogRef.current?.close();
         }}
       >
-        {demo && (
+        {demo && demo.demo && (
           <div className="demoInner">
             <div className="demoHead">
               <span>{demo.name} — video demo</span>

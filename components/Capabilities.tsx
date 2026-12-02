@@ -36,10 +36,10 @@ type Trunk = { d: string };
 
 // cluster sectors on two concentric ellipses (degrees, screen coordinates: 90 = down)
 const SECTORS: Record<string, { a0: number; a1: number; side: -1 | 1; up: boolean }> = {
-  languages: { a0: 191, a1: 247, side: -1, up: true },
-  frontend: { a0: 113, a1: 169, side: -1, up: false },
-  backend: { a0: 293, a1: 349, side: 1, up: true },
-  ai: { a0: 11, a1: 67, side: 1, up: false }
+  languages: { a0: 191, a1: 249, side: -1, up: true },
+  frontend: { a0: 107, a1: 171, side: -1, up: false },
+  backend: { a0: 285, a1: 351, side: 1, up: true },
+  ai: { a0: 9, a1: 73, side: 1, up: false }
 };
 const ARCS = [
   { rx: 520, ry: 296 },
@@ -103,9 +103,9 @@ const NET = buildNetwork();
 // orbit rings for phones: core languages inside, frontend in the middle, the rest outside
 const ALL = stackGroups.flatMap((g) => g.items);
 const RINGS = [
-  { r: 23, dur: 34, rev: false, items: ALL.slice(0, 8) },
-  { r: 35.5, dur: 48, rev: true, items: ALL.slice(8, 21) },
-  { r: 47.5, dur: 64, rev: false, items: ALL.slice(21) }
+  { r: 23, dur: 34, rev: false, items: ALL.slice(0, 10) },
+  { r: 35.5, dur: 48, rev: true, items: ALL.slice(10, 27) },
+  { r: 47.5, dur: 64, rev: false, items: ALL.slice(27) }
 ];
 
 const timing = (i: number) => {

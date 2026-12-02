@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   applicationName: 'Khubaib Nazeer',
   authors: [{ name: profile.name, url: SITE_URL }],
   creator: profile.name,
-  keywords: ['Khubaib Nazeer', 'Oxyn UI', 'Lahore', 'FAST NUCES', 'portfolio', 'Thruline', 'GitAtlas'],
+  keywords: ['Khubaib Nazeer', 'Oxyn UI', 'Lahore', 'Full-Stack Engineer', 'portfolio', 'Thruline', 'GitAtlas'],
   alternates: { canonical: '/' },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large' } },
   openGraph: {
@@ -84,11 +84,10 @@ const jsonLd = {
       url: SITE_URL,
       image: `${SITE_URL}${profile.portraitJpg}`,
       email: `mailto:${profile.email}`,
-      jobTitle: 'Co-founder, Oxyn UI',
-      worksFor: { '@type': 'Organization', '@id': `${profile.links.oxyn}/#org`, name: 'Oxyn UI', url: profile.links.oxyn },
-      alumniOf: { '@type': 'CollegeOrUniversity', name: 'FAST NUCES Lahore', alternateName: 'National University of Computer and Emerging Sciences, Lahore' },
+      jobTitle: profile.jobTitle,
+      description: profile.description,
       address: { '@type': 'PostalAddress', addressLocality: 'Lahore', addressCountry: 'PK' },
-      sameAs: [profile.links.github, profile.links.linkedin, profile.links.x, profile.links.oxyn],
+      sameAs: [profile.links.github, profile.links.linkedin, profile.links.x],
       hasCredential: certificates.map((c) => ({
         '@type': 'EducationalOccupationalCredential',
         name: c.title,

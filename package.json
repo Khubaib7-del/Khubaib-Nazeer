@@ -2,7 +2,7 @@
   "name": "khubaib-nazeer-portfolio",
   "version": "2.0.0",
   "private": true,
-  "description": "Portfolio of Khubaib Nazeer, co-founder of Oxyn UI, based in Lahore, Pakistan.",
+  "description": "Portfolio of Khubaib Nazeer, a full-stack engineer based in Lahore, Pakistan.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

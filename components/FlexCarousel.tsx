@@ -9,7 +9,8 @@
  * springs, drag, keyboard and intro.
  * Changes in this fork (Khubaib Nazeer portfolio):
  *  - cards can carry a looping <video>; its frames are uploaded to the card texture each
- *    frame (poster image until the video has data), videos play only while on screen;
+ *    frame (poster image until the video has data); videos load lazily and only the cards
+ *    nearest the centre (3 wide, 1 on phones) plus the hovered one play, only while on screen;
  *  - continuous autoplay drift (px/s) that pauses on hover / focus / when paused externally;
  *  - onHover callback with the hovered card's viewport rect (for the pop-up preview);
  *  - a fixed 'wide' (16:10) fit; scroll nudge from the page; intro waits until visible;
@@ -491,18 +492,36 @@ const FlexCarousel = ({
       return { left: r.left + inst.x0, top: r.top + inst.y0, width: inst.x1 - inst.x0, height: inst.y1 - inst.y0 };
     };
 
-    const playVideos = (on: boolean) => {
-      slots.forEach((slot) => {
+    // Only a few videos decode at once: the cards nearest the centre (3 on wide screens, 1 on
+    // phones) plus the hovered one. Each video loads lazily the first time it is wanted; the
+    // rest keep their poster (or last frame). Nothing plays while the carousel is off screen,
+    // the tab is hidden, or the carousel is paused for the pop-up preview.
+    let wanted = new Set<number>();
+    let wantedKey = '';
+    let videosOn = false;
+    const syncVideos = () => {
+      slots.forEach((slot, i) => {
         const v = slot.video;
         if (!v) return;
-        if (on) {
+        if (videosOn && !paused && wanted.has(i)) {
           if (v.preload !== 'auto') {
             v.preload = 'auto';
             v.load();
           }
-          v.play().catch(() => {});
-        } else v.pause();
+          if (v.paused) v.play().catch(() => {});
+        } else if (!v.paused) v.pause();
       });
+    };
+    const playVideos = (on: boolean) => {
+      videosOn = on && !document.hidden;
+      syncVideos();
+    };
+    const setWanted = (next: number[]) => {
+      const key = next.slice().sort((a, b) => a - b).join(',');
+      if (key === wantedKey) return;
+      wantedKey = key;
+      wanted = new Set(next);
+      syncVideos();
     };
 
     const loadSlot = (item: FlexCarouselItem, index: number): Slot => {
@@ -923,6 +942,17 @@ const FlexCarousel = ({
           }
         }
         draws.sort((a, b) => Math.abs(b.rel) - Math.abs(a.rel));
+        {
+          const maxPlaying = width < 760 ? 1 : 3;
+          const near: number[] = [];
+          for (let d = draws.length - 1; d >= 0 && near.length < maxPlaying; d--) {
+            const dr = draws[d];
+            if (dr.x + dr.cw / 2 < 0 || dr.x - dr.cw / 2 > width) continue;
+            if (!near.includes(dr.i)) near.push(dr.i);
+          }
+          if (hoverIndex >= 0 && !near.includes(hoverIndex)) near.push(hoverIndex);
+          setWanted(near);
+        }
         let first = true;
         for (const draw of draws) {
           const slot = slots[draw.i];
@@ -1206,6 +1236,7 @@ const FlexCarousel = ({
     callbacksRef.current.onReady?.({
       setPaused: (p: boolean) => {
         paused = p;
+        syncVideos();
         if (!p) interactedAt = performance.now() - 1200;
         start();
       },

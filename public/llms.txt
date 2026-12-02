@@ -1,6 +1,6 @@
 # Khubaib Nazeer
 
-> Khubaib Nazeer is the co-founder of Oxyn UI (https://oxynui.com), a Rust UI component library for AI agents. He is based in Lahore, Pakistan, and studies BS Computer Science at FAST NUCES Lahore.
+> Khubaib Nazeer is a full-stack engineer based in Lahore, Pakistan. He co-built Oxyn UI (https://oxynui.com), a Rust UI component library for AI agents, with Ismail Qureshi.
 
 Official site: https://khubaibnazeer.me
 Email: khubaibnazeer8@gmail.com
@@ -11,14 +11,18 @@ Email: khubaibnazeer8@gmail.com
 - X: https://x.com/KhubaibNazeer_
 
 ## Projects
-- [Oxyn UI](https://oxynui.com): A Rust UI component library for AI agents: chat, tool calls, approvals and live runs for Dioxus and GPUI apps. Co-founded with Ismail Qureshi. Code: https://github.com/ismailqureshi72/Oxyn
+- [Oxyn UI](https://oxynui.com): A Rust UI component library for AI agents: chat, tool calls, approvals and live runs for Dioxus and GPUI apps. Co-built with Ismail Qureshi. Code: https://github.com/ismailqureshi72/Oxyn
 - [Thruline](https://thruline-steel.vercel.app): A companion layer for AI coding agents: persistent decision logs, a review queue, context-health monitoring, and cross-agent memory via MCP. Rust, TypeScript. Code: https://github.com/Khubaib7-del/thruline
 - [GitAtlas](https://git-atlas-nu.vercel.app): Transforms GitHub repos into interactive 3D worlds: city mode, force-directed graphs, and a Git timeline constellation. React, Three.js, TypeScript. Code: https://github.com/Khubaib7-del/GitAtlas
-- [Echo Drift](https://echo-drift.vercel.app): A WebGL puzzle platformer where your past movements become an echo hazard. React, TypeScript, PixiJS. Code: https://github.com/Khubaib7-del/Echo-Drift
-- [CogniVision](https://github.com/Khubaib7-del/Cognivision): Live student attention and cheating-behavior detection with an EfficientNet-B2 and YOLOv8 dual-detector pipeline and a FastAPI dashboard. Python, PyTorch.
+- [CogniVision](https://github.com/Khubaib7-del/Cognivision): Live attention and cheating-behavior detection with an EfficientNet-B2 and YOLOv8 dual-detector pipeline and a FastAPI dashboard. Python, PyTorch.
 - [Bite Balance](https://github.com/Khubaib7-del/Bite-Balance): Full-stack meal planning and nutrition tracking app with JWT auth, a PostgreSQL-backed API and a React dashboard.
-- [Goblin Grit](https://goblin-grit.vercel.app): A pixel-art browser adventure with platforming, jumping and slash combat. Code: https://github.com/Khubaib7-del/Goblin-Grit
 - [POP Rush](https://github.com/Khubaib7-del/POP-RUSH): A balloon-popping arcade game written entirely in x86 Assembly.
+- [Echo Drift](https://echo-drift.vercel.app): A WebGL puzzle platformer where your past movements become an echo hazard. React, TypeScript, PixiJS. Code: https://github.com/Khubaib7-del/Echo-Drift
+- [Goblin Grit](https://goblin-grit.vercel.app): A pixel-art browser adventure with platforming, jumping and slash combat. Code: https://github.com/Khubaib7-del/Goblin-Grit
+- [EigenCore](https://github.com/Khubaib7-del/EigenCore): A CPU-first LLM runtime with a CLI chat and a Windows desktop app for chatting with AI models entirely on your own computer. Python, llama.cpp, React, TypeScript.
+- [Selvard](https://github.com/Khubaib7-del/Selvard): A privacy-first, local-first Android security app: on-device link heuristics, app-permission review and sample DNS filtering. Kotlin, Jetpack Compose, Room.
+- [Oveko Writer](https://oveko.vercel.app): A Windows desktop document editor with live paginated DOCX editing, local save and recovery, templates, version restore and PDF export, plus the Oveko site. Electron, React, Vite, Next.js.
+- [AI Engineering — From Grain to Mountain](https://ai-engineering-grain-to-mountain.vercel.app): A free, prerequisite-led AI engineering curriculum with a learning-companion app for the web and Android. TypeScript, React Native, Expo, Supabase. Code: https://github.com/Khubaib7-del/AI-Engineering---From-Grain-to-Mountain
 
 ## Certificates
 - Foundations of AI Engineering (Packt, Coursera): https://coursera.org/verify/UCK2NXR06ZTV
@@ -28,4 +32,4 @@ Email: khubaibnazeer8@gmail.com
 - Google AI Professional Certificate (Google, Coursera, July 15, 2026): https://coursera.org/verify/professional-cert/M6QQFIEAX05Y
 
 ## Skills
-JavaScript, TypeScript, Python, Rust, Kotlin, C++, C, x86 Assembly, HTML5, CSS, React, Next.js, React Native / Expo, Tailwind CSS, Three.js, PixiJS, GSAP, Electron, Jetpack Compose, Zustand, Vite, Node.js, Express, FastAPI, PostgreSQL, SQLite, Supabase, Docker, Vercel, GitHub Actions, PyTorch, YOLO (Ultralytics), OpenCV, Hugging Face, ONNX, MCP, Git, GitHub, Playwright, UI/UX design.
+JavaScript, TypeScript, Python, Rust, Kotlin, C++, C, x86 Assembly, HTML5, CSS, React, Next.js, React Native / Expo, Tailwind CSS, Three.js, PixiJS, GSAP, Electron, Jetpack Compose, Dioxus, Zustand, Vite, Figma, Node.js, Express, FastAPI, Fastify, Prisma, PostgreSQL, MySQL, SQLite, MongoDB, Redis, Supabase, Docker, Vercel, GitHub Actions, PyTorch, YOLO (Ultralytics), OpenCV, Hugging Face, ONNX, MCP, Claude Code, OpenAI Codex, Hark, Git, GitHub, Playwright, Vitest, REST APIs, JWT, UI/UX design.
