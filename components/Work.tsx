@@ -17,16 +17,16 @@ function ProjectLinks({ p, onDemo, tabbable = true }: { p: Project; onDemo: (p: 
   return (
     <div className="icRow">
       {p.live && (
-        <a className="ic" href={p.live} target="_blank" rel="noopener" aria-label={`${p.name} live site`} title="Live site" tabIndex={t}>
+        <a className="ic lglass" data-glass href={p.live} target="_blank" rel="noopener" aria-label={`${p.name} live site`} title="Live site" tabIndex={t}>
           <GlobeIcon />
         </a>
       )}
       {p.github && (
-        <a className="ic" href={p.github} target="_blank" rel="noopener" aria-label={`${p.name} on GitHub`} title="GitHub" tabIndex={t}>
+        <a className="ic lglass" data-glass href={p.github} target="_blank" rel="noopener" aria-label={`${p.name} on GitHub`} title="GitHub" tabIndex={t}>
           <GitHubIcon />
         </a>
       )}
-      <button type="button" className="ic" onClick={() => onDemo(p)} aria-label={`Watch the ${p.name} video demo`} title="Video demo" tabIndex={t}>
+      <button type="button" className="ic lglass" data-glass onClick={() => onDemo(p)} aria-label={`Watch the ${p.name} video demo`} title="Video demo" tabIndex={t}>
         <VideoIcon />
       </button>
     </div>
@@ -280,7 +280,7 @@ export default function Work() {
                   <i />
                   Playing demo
                 </span>
-                <button type="button" className="popClose ic" onClick={closePop} aria-label="Close preview">
+                <button type="button" className="popClose ic lglass" data-glass onClick={closePop} aria-label="Close preview">
                   <CloseIcon />
                 </button>
               </div>
@@ -315,7 +315,7 @@ export default function Work() {
           <div className="demoInner">
             <div className="demoHead">
               <span>{demo.name} — video demo</span>
-              <button type="button" className="ic" onClick={() => dialogRef.current?.close()} aria-label="Close video">
+              <button type="button" className="ic lglass" data-glass onClick={() => dialogRef.current?.close()} aria-label="Close video">
                 <CloseIcon />
               </button>
             </div>

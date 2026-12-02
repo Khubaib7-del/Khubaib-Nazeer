@@ -28,4 +28,4 @@ Email: khubaibnazeer8@gmail.com
 - Google AI Professional Certificate (Google, Coursera, July 15, 2026): https://coursera.org/verify/professional-cert/M6QQFIEAX05Y
 
 ## Skills
-React, Next.js, TypeScript, Tailwind CSS, JavaScript, HTML5, CSS3, Node.js, Express.js, Fastify, Prisma, PostgreSQL, MongoDB, Redis, MySQL, Python, C, C++, x86 Assembly, Docker, Git, UI/UX design.
+JavaScript, TypeScript, Python, Rust, Kotlin, C++, C, x86 Assembly, HTML5, CSS, React, Next.js, React Native / Expo, Tailwind CSS, Three.js, PixiJS, GSAP, Electron, Jetpack Compose, Zustand, Vite, Node.js, Express, FastAPI, PostgreSQL, SQLite, Supabase, Docker, Vercel, GitHub Actions, PyTorch, YOLO (Ultralytics), OpenCV, Hugging Face, ONNX, MCP, Git, GitHub, Playwright, UI/UX design.

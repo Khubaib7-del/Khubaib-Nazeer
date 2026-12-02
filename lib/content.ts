@@ -186,47 +186,67 @@ export const certificates: Certificate[] = [
   }
 ];
 
-const skill = (id: string, name: string) => ({ id, name, icon: `/media/skills/${id}-original.svg` });
+export type StackItem = { id: string; name: string; color: string; icon: string };
 
-export const skillRowTop = [
-  skill('react', 'React'),
-  skill('nextjs', 'Next.js'),
-  skill('typescript', 'TypeScript'),
-  skill('tailwindcss', 'Tailwind CSS'),
-  skill('javascript', 'JavaScript'),
-  skill('html5', 'HTML5'),
-  skill('css3', 'CSS3'),
-  skill('bootstrap', 'Bootstrap'),
-  skill('nodejs', 'Node.js'),
-  skill('express', 'Express.js'),
-  skill('fastify', 'Fastify'),
-  skill('prisma', 'Prisma')
+/** Tech with real evidence in his repos and projects, grouped into the four beam clusters. Logos in /media/stack (Simple Icons / Devicon, original brand colours; near-black marks drawn in #EDEBE6). */
+export const stackGroups: { key: string; items: StackItem[] }[] = [
+  {
+    key: 'languages',
+    items: [
+      { id: 'javascript', name: 'JavaScript', color: '#F7DF1E', icon: '/media/stack/javascript.svg' },
+      { id: 'typescript', name: 'TypeScript', color: '#3178C6', icon: '/media/stack/typescript.svg' },
+      { id: 'python', name: 'Python', color: '#3776AB', icon: '/media/stack/python.svg' },
+      { id: 'rust', name: 'Rust', color: '#EDEBE6', icon: '/media/stack/rust.svg' },
+      { id: 'kotlin', name: 'Kotlin', color: '#7F52FF', icon: '/media/stack/kotlin.svg' },
+      { id: 'cplusplus', name: 'C++', color: '#00599C', icon: '/media/stack/cplusplus.svg' },
+      { id: 'c', name: 'C', color: '#A8B9CC', icon: '/media/stack/c.svg' },
+      { id: 'assembly', name: 'Assembly', color: '#EDEBE6', icon: '/media/stack/assembly.svg' },
+      { id: 'html5', name: 'HTML5', color: '#E34F26', icon: '/media/stack/html5.svg' },
+      { id: 'css', name: 'CSS', color: '#663399', icon: '/media/stack/css.svg' }
+    ]
+  },
+  {
+    key: 'frontend',
+    items: [
+      { id: 'react', name: 'React', color: '#61DAFB', icon: '/media/stack/react.svg' },
+      { id: 'nextjs', name: 'Next.js', color: '#EDEBE6', icon: '/media/stack/nextjs.svg' },
+      { id: 'expo', name: 'React Native / Expo', color: '#EDEBE6', icon: '/media/stack/expo.svg' },
+      { id: 'tailwindcss', name: 'Tailwind CSS', color: '#06B6D4', icon: '/media/stack/tailwindcss.svg' },
+      { id: 'threejs', name: 'Three.js', color: '#EDEBE6', icon: '/media/stack/threejs.svg' },
+      { id: 'pixijs', name: 'PixiJS', color: '#E72264', icon: '/media/stack/pixijs.svg' },
+      { id: 'gsap', name: 'GSAP', color: '#0AE448', icon: '/media/stack/gsap.svg' },
+      { id: 'electron', name: 'Electron', color: '#47848F', icon: '/media/stack/electron.svg' },
+      { id: 'jetpackcompose', name: 'Jetpack Compose', color: '#4285F4', icon: '/media/stack/jetpackcompose.svg' },
+      { id: 'zustand', name: 'Zustand', color: '#8B5E3C', icon: '/media/stack/zustand.webp' },
+      { id: 'vite', name: 'Vite', color: '#9135FF', icon: '/media/stack/vite.svg' }
+    ]
+  },
+  {
+    key: 'backend',
+    items: [
+      { id: 'nodejs', name: 'Node.js', color: '#5FA04E', icon: '/media/stack/nodejs.svg' },
+      { id: 'express', name: 'Express', color: '#EDEBE6', icon: '/media/stack/express.svg' },
+      { id: 'fastapi', name: 'FastAPI', color: '#009688', icon: '/media/stack/fastapi.svg' },
+      { id: 'postgresql', name: 'PostgreSQL', color: '#4169E1', icon: '/media/stack/postgresql.svg' },
+      { id: 'sqlite', name: 'SQLite', color: '#0F80CC', icon: '/media/stack/sqlite.svg' },
+      { id: 'supabase', name: 'Supabase', color: '#3FCF8E', icon: '/media/stack/supabase.svg' },
+      { id: 'docker', name: 'Docker', color: '#6172FF', icon: '/media/stack/docker.svg' },
+      { id: 'vercel', name: 'Vercel', color: '#EDEBE6', icon: '/media/stack/vercel.svg' },
+      { id: 'githubactions', name: 'GitHub Actions', color: '#2088FF', icon: '/media/stack/githubactions.svg' }
+    ]
+  },
+  {
+    key: 'ai',
+    items: [
+      { id: 'pytorch', name: 'PyTorch', color: '#EE4C2C', icon: '/media/stack/pytorch.svg' },
+      { id: 'yolo', name: 'YOLO (Ultralytics)', color: '#EDEBE6', icon: '/media/stack/yolo.svg' },
+      { id: 'opencv', name: 'OpenCV', color: '#5C3EE8', icon: '/media/stack/opencv.svg' },
+      { id: 'huggingface', name: 'Hugging Face', color: '#FFD21E', icon: '/media/stack/huggingface.svg' },
+      { id: 'onnx', name: 'ONNX', color: '#005CED', icon: '/media/stack/onnx.svg' },
+      { id: 'mcp', name: 'MCP', color: '#EDEBE6', icon: '/media/stack/mcp.svg' },
+      { id: 'git', name: 'Git', color: '#F03C2E', icon: '/media/stack/git.svg' },
+      { id: 'github', name: 'GitHub', color: '#EDEBE6', icon: '/media/stack/github.svg' },
+      { id: 'playwright', name: 'Playwright', color: '#2EAD33', icon: '/media/stack/playwright.svg' }
+    ]
+  }
 ];
-
-export const skillRowBottom = [
-  skill('postgresql', 'PostgreSQL'),
-  skill('mongodb', 'MongoDB'),
-  skill('redis', 'Redis'),
-  skill('mysql', 'MySQL'),
-  skill('python', 'Python'),
-  skill('cplusplus', 'C++'),
-  skill('c', 'C'),
-  skill('docker', 'Docker'),
-  skill('git', 'Git'),
-  skill('github', 'GitHub'),
-  skill('vscode', 'VS Code'),
-  skill('postman', 'Postman'),
-  skill('mongoose', 'Mongoose'),
-  skill('pycharm', 'PyCharm')
-];
-
-export type Capability = { title: string; num: string; kind: 'design' | 'front' | 'back' | 'sys'; chips: string[] };
-
-export const capabilities: Capability[] = [
-  { title: 'Design', num: '01', kind: 'design', chips: ['UI/UX', 'Interaction', 'Motion', 'Prototyping'] },
-  { title: 'Frontend', num: '02', kind: 'front', chips: ['React', 'Next.js', 'TypeScript', 'Tailwind', 'HTML5', 'CSS3'] },
-  { title: 'Backend & Data', num: '03', kind: 'back', chips: ['Node.js', 'Express.js', 'PostgreSQL', 'MongoDB', 'Prisma', 'Redis'] },
-  { title: 'Systems & Languages', num: '04', kind: 'sys', chips: ['C', 'C++', 'Python', 'Assembly', 'Git', 'Docker'] }
-];
-
-export const terminalLines = ['$ g++ main.cpp -o main', '$ ./main', '$ python3 app.py', '$ git push origin main'];

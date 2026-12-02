@@ -92,7 +92,7 @@ export default function ContactForm() {
         </div>
       </div>
       <div className="cfoot">
-        <button className="pill solid csend" type="submit" disabled={sending}>
+        <button className="pill solid csend lglass" data-glass type="submit" disabled={sending}>
           {sending ? (
             <>
               <span className="spin" aria-hidden="true" /> Sending…

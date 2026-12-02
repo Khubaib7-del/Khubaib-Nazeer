@@ -47,7 +47,7 @@ const LUT = typeof window === 'undefined' ? null : bezelLut(0.9);
 
 type Maps = { w: number; h: number; disp: string; spec: string; scale: number };
 
-function buildMaps(w: number, h: number, radius: number): Maps {
+export function buildMaps(w: number, h: number, radius: number): Maps {
   const r = Math.min(radius, w / 2, h / 2);
   const bezel = Math.max(6, Math.min(r, h * 0.44));
   const lut = LUT ?? bezelLut(0.9);
@@ -148,7 +148,7 @@ function buildMaps(w: number, h: number, radius: number): Maps {
   return { w: W, h: H, disp: c1.toDataURL('image/png'), spec: c2.toDataURL('image/png'), scale: Math.round(bezel * 1.6) };
 }
 
-function supportsSvgBackdrop() {
+export function supportsSvgBackdrop() {
   if (typeof window === 'undefined' || typeof CSS === 'undefined') return false;
   if (!CSS.supports('backdrop-filter', 'url(#a)')) return false;
   const nav = navigator as Navigator & { userAgentData?: { brands?: { brand: string }[] } };
@@ -262,4 +262,106 @@ export default function LiquidGlass({ className = '', children }: Props) {
       {children}
     </div>
   );
+}
+
+/** The refraction filter markup for one set of maps (same passes as the nav bar). */
+function filterMarkup(id: string, m: Maps) {
+  const pass = (k: number, ch: string, out: string) =>
+    `<feDisplacementMap in="src" in2="map" scale="${m.scale * k}" xChannelSelector="R" yChannelSelector="G" result="d${out}"/>` +
+    `<feColorMatrix in="d${out}" type="matrix" values="${ch}" result="${out}"/>`;
+  return (
+    `<filter id="${id}" x="0" y="0" width="${m.w}" height="${m.h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">` +
+    `<feGaussianBlur in="SourceGraphic" stdDeviation="1.1" result="src"/>` +
+    `<feImage href="${m.disp}" x="0" y="0" width="${m.w}" height="${m.h}" preserveAspectRatio="none" result="map"/>` +
+    pass(1, '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0', 'r') +
+    pass(0.93, '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0', 'g') +
+    pass(0.86, '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0', 'b') +
+    `<feBlend in="r" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="b" mode="screen"/></filter>`
+  );
+}
+
+/**
+ * Liquid Glass for every button on the page. Any element marked `data-glass` (and given the
+ * `lglass` material class) gets the same refraction as the nav bar: maps are built for its real
+ * size and corner radius, shared between buttons of the same size, and rebuilt only when a
+ * size changes. Buttons that mount later (modals, previews, the enquiry form) are picked up by
+ * a MutationObserver. Safari / Firefox keep the light blur glass from the `lglass` class.
+ */
+export function GlassButtons() {
+  useEffect(() => {
+    const refract = supportsSvgBackdrop();
+    const NS = 'http://www.w3.org/2000/svg';
+    const defs = document.createElementNS(NS, 'svg');
+    defs.setAttribute('class', 'lglassDefs');
+    defs.setAttribute('aria-hidden', 'true');
+    defs.setAttribute('width', '0');
+    defs.setAttribute('height', '0');
+    document.body.appendChild(defs);
+    const cache = new Map<string, { id: string; spec: string }>();
+    const keys = new WeakMap<Element, string>();
+    const seen = new WeakSet<Element>();
+
+    const apply = (el: HTMLElement) => {
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      if (w < 8 || h < 8) return;
+      const r = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || h / 2, w / 2, h / 2);
+      const k = `${w}x${h}x${Math.round(r)}`;
+      if (keys.get(el) === k) return;
+      keys.set(el, k);
+      let entry = cache.get(k);
+      if (!entry) {
+        const maps = buildMaps(w, h, r);
+        const id = `lgb${cache.size}`;
+        if (refract) defs.insertAdjacentHTML('beforeend', filterMarkup(id, maps));
+        entry = { id, spec: maps.spec };
+        cache.set(k, entry);
+      }
+      el.style.setProperty('--lg-spec', `url(${entry.spec})`);
+      if (refract) {
+        const bf = `url(#${entry.id}) saturate(1.5) brightness(0.74)`;
+        el.style.backdropFilter = bf;
+        el.style.setProperty('-webkit-backdrop-filter', bf);
+        el.dataset.lg = 'refract';
+      } else el.dataset.lg = 'fallback';
+    };
+
+    const ro = new ResizeObserver((entries) => entries.forEach((e) => apply(e.target as HTMLElement)));
+    const scan = (root: ParentNode) => {
+      root.querySelectorAll<HTMLElement>('[data-glass]').forEach((el) => {
+        if (seen.has(el)) return;
+        seen.add(el);
+        ro.observe(el);
+        apply(el);
+      });
+    };
+    scan(document);
+    const mo = new MutationObserver((muts) => {
+      for (const m of muts) m.addedNodes.forEach((n) => n instanceof Element && (n.matches('[data-glass]') ? scan(n.parentElement || document) : scan(n)));
+    });
+    mo.observe(document.body, { childList: true, subtree: true });
+
+    // pointer glare, same as the nav bar
+    const hoverOk = window.matchMedia('(hover: hover)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let last: HTMLElement | null = null;
+    const move = (e: PointerEvent) => {
+      const el = (e.target as Element | null)?.closest?.('[data-glass]') as HTMLElement | null;
+      if (last && last !== el) delete last.dataset.lgHover;
+      last = el;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      el.style.setProperty('--lg-gx', `${e.clientX - r.left}px`);
+      el.style.setProperty('--lg-gy', `${e.clientY - r.top}px`);
+      el.dataset.lgHover = '1';
+    };
+    if (hoverOk) document.addEventListener('pointermove', move, { passive: true });
+
+    return () => {
+      ro.disconnect();
+      mo.disconnect();
+      document.removeEventListener('pointermove', move);
+      defs.remove();
+    };
+  }, []);
+  return null;
 }

@@ -22,6 +22,7 @@ export default function Certificates() {
   const tween = useRef<gsap.core.Tween | null>(null);
   const drag = useRef<{ x: number; start: number; moved: boolean; v: number; lx: number; lt: number; id: number } | null>(null);
   const hovered = useRef(false);
+  const wheeling = useRef(false);
   const spread = useRef(300);
 
   const layout = useCallback((p: number) => {
@@ -73,6 +74,7 @@ export default function Certificates() {
       const cw = Math.round(vw < 700 ? Math.min(vw * 0.88, byHeight) : Math.min(860, vw * 0.6, byHeight));
       spread.current = vw < 700 ? Math.min(150, vw * 0.3) : Math.min(420, cw * 0.5);
       root.style.setProperty('--cw', `${cw}px`);
+      root.parentElement?.style.setProperty('--cw', `${cw}px`);
       root.style.height = `${Math.round((cw * 695) / 900) + (vw < 700 ? 48 : 80)}px`;
       layout(pos.current);
     };
@@ -91,10 +93,42 @@ export default function Certificates() {
     io.observe(root);
     if (!prefersReducedMotion()) {
       timer = window.setInterval(() => {
-        if (inView && !hovered.current && !drag.current && document.visibilityState === 'visible') go(Math.round(pos.current) + 1);
+        if (inView && !hovered.current && !drag.current && !wheeling.current && document.visibilityState === 'visible') go(Math.round(pos.current) + 1);
       }, 3400);
     }
+
+    // Trackpad two-finger swipes (and shift + mouse wheel): only gestures that are mostly
+    // horizontal are taken, so vertical page scrolling over the carousel is never hijacked.
+    // The rail follows the fingers, then snaps to a card once the gesture (and its inertia) ends,
+    // biased toward the direction of travel so a short flick still moves one card.
+    let wt = 0;
+    let wStart = 0;
+    const onWheel = (e: WheelEvent) => {
+      const dx = e.deltaX;
+      if (Math.abs(dx) <= Math.abs(e.deltaY) || Math.abs(dx) < 1.5 || e.ctrlKey) return;
+      e.preventDefault();
+      e.stopPropagation(); // keep the smooth-scroll layer out of horizontal gestures
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? root.clientWidth : 1;
+      if (!wheeling.current) {
+        tween.current?.kill();
+        wheeling.current = true;
+        wStart = pos.current;
+      }
+      pos.current += (dx * unit) / (spread.current * 1.25);
+      layout(pos.current);
+      window.clearTimeout(wt);
+      wt = window.setTimeout(() => {
+        wheeling.current = false;
+        const moved = pos.current - wStart;
+        const target = moved > 0.12 ? Math.ceil(pos.current - 0.02) : moved < -0.12 ? Math.floor(pos.current + 0.02) : Math.round(pos.current);
+        go(target);
+      }, 160);
+    };
+    root.addEventListener('wheel', onWheel, { passive: false });
+
     return () => {
+      root.removeEventListener('wheel', onWheel);
+      window.clearTimeout(wt);
       ro.disconnect();
       window.removeEventListener('resize', fit);
       io.disconnect();
@@ -104,6 +138,7 @@ export default function Certificates() {
   }, [layout, go]);
 
   const onDown = (e: React.PointerEvent) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     tween.current?.kill();
     drag.current = { x: e.clientX, start: pos.current, moved: false, v: 0, lx: e.clientX, lt: performance.now(), id: e.pointerId };
   };
@@ -143,6 +178,7 @@ export default function Certificates() {
           <span className="wm"><span className="w">Certificates</span></span>
         </h2>
       </div>
+      <div className="depthWrap">
       <div
         className="depth"
         ref={rootRef}
@@ -190,6 +226,17 @@ export default function Certificates() {
           ))}
         </div>
       </div>
+        <button type="button" className="ic lglass certArrow certPrev" data-glass aria-label="Previous certificate" onClick={() => go(Math.round(pos.current) - 1)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="icStroke">
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+        </button>
+        <button type="button" className="ic lglass certArrow certNext" data-glass aria-label="Next certificate" onClick={() => go(Math.round(pos.current) + 1)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="icStroke">
+            <path d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
       <div className="cmeta" aria-live="polite">
         <h3>{c.title}</h3>
         <p>
@@ -197,7 +244,7 @@ export default function Certificates() {
           {c.date ? ` · ${c.date}` : ''}
         </p>
         {c.verifyUrl && (
-          <a className="pill small" href={c.verifyUrl} target="_blank" rel="noopener">
+          <a className="pill small lglass" data-glass href={c.verifyUrl} target="_blank" rel="noopener">
             Verify <span aria-hidden="true">↗</span>
           </a>
         )}

@@ -13,20 +13,13 @@ export default function Connect() {
         <a href={`mailto:${profile.email}`}>{profile.email}</a>
       </p>
       <div data-fade>
-        <SocialLinks className="crow" withText />
+        <SocialLinks className="crow" brand />
       </div>
       <div data-fade>
         <BookCall>
           <CvButton />
         </BookCall>
       </div>
-      <footer className="foot">
-        <span>© 2026 Khubaib Nazeer · {profile.location}</span>
-        <SocialLinks className="footSocial" />
-        <a href="#top">
-          Back to top <span aria-hidden="true">↑</span>
-        </a>
-      </footer>
     </section>
   );
 }

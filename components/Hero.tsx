@@ -33,10 +33,10 @@ export function Hero() {
       <div className="heroText" data-hero-text>
         <RollingName />
         <div className="heroCtas">
-          <a className="pill solid" href="#work">
+          <a className="pill solid lglass" href="#work" data-glass>
             Explore my work <span aria-hidden="true">↓</span>
           </a>
-          <a className="pill" href="#contact">
+          <a className="pill lglass" href="#contact" data-glass>
             Let&apos;s connect <span aria-hidden="true">↗</span>
           </a>
         </div>

@@ -60,7 +60,7 @@ export default function BookCall({ children }: { children?: React.ReactNode }) {
         <button
           ref={btnRef}
           type="button"
-          className={`pill solid bookCall${open ? ' isOpen' : ''}`}
+          className={`pill frost bookCall${open ? ' isOpen' : ''}`}
           aria-expanded={open}
           aria-controls="book-call-panel"
           onClick={() => setOpen((o) => !o)}

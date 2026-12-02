@@ -36,7 +36,7 @@ export function CvButton({ variant = 'pill' }: { variant?: 'pill' | 'icon' }) {
       <DocIcon />
     </a>
   ) : (
-    <a className="pill cvPill" href={CV_PATH} target="_blank" rel="noopener" aria-haspopup="dialog" onClick={open}>
+    <a className="pill cvPill lglass" data-glass href={CV_PATH} target="_blank" rel="noopener" aria-haspopup="dialog" onClick={open}>
       <DocIcon />
       View CV
     </a>
@@ -117,11 +117,11 @@ export function CvModal() {
           <div className="cvHead">
             <h2 id="cv-title">CV</h2>
             <div className="cvActions">
-              <a className="pill small solid" href={CV_PATH} download={CV_FILE}>
+              <a className="pill small solid lglass" data-glass href={CV_PATH} download={CV_FILE}>
                 <DownloadIcon />
                 Download
               </a>
-              <button type="button" className="ic cvClose" onClick={close} aria-label="Close CV">
+              <button type="button" className="ic cvClose lglass" data-glass onClick={close} aria-label="Close CV">
                 <CloseIcon />
               </button>
             </div>
@@ -134,7 +134,7 @@ export function CvModal() {
             <div className="cvFallback">
               <DocIcon />
               <p>{CV_FILE}</p>
-              <a className="pill" href={CV_PATH} target="_blank" rel="noopener">
+              <a className="pill lglass" data-glass href={CV_PATH} target="_blank" rel="noopener">
                 Open CV <span aria-hidden="true">↗</span>
               </a>
             </div>
