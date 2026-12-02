@@ -1,11 +1,12 @@
 import SocialLinks from './SocialLinks';
 import RollingName from './RollingName';
+import LiquidGlass from './LiquidGlass';
 import { profile } from '@/lib/content';
 
 export function Nav() {
   return (
     <header className="nav">
-      <div className="glass navBar">
+      <LiquidGlass className="navBar">
         <a className="navName" href="#top" aria-label="Khubaib Nazeer, back to top">
           {profile.name}
         </a>
@@ -19,7 +20,7 @@ export function Nav() {
         <a className="pill solid navCta" href="#contact">
           Get in touch <span aria-hidden="true">↗</span>
         </a>
-      </div>
+      </LiquidGlass>
     </header>
   );
 }
