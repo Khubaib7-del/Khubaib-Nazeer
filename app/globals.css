@@ -355,11 +355,15 @@ html.cursorIn .cDot[data-state='text'] {
   box-shadow:
     inset 0 -10px 22px -12px rgba(0, 0, 0, 0.4),
     inset 0 0 0 0.5px rgba(255, 255, 255, 0.1),
-    0 10px 30px -12px rgba(0, 0, 0, 0.6),
-    0 2px 6px rgba(0, 0, 0, 0.2);
+    0 16px 24px -36px rgba(0, 0, 0, 0.75),
+    0 5px 6px -9px rgba(0, 0, 0, 0.4);
 }
 .lglass > * {
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35);
+}
+/* see the note on the buttons below: no ink above/left of a refracting box, or the lens shifts */
+.lglass[data-lg='refract'] > * {
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.3);
 }
 .lglassDefs {
   position: absolute;
@@ -399,24 +403,66 @@ html.cursorIn .cDot[data-state='text'] {
   }
 }
 
-/* ---------- liquid-glass buttons (all buttons except Book a call) ---------- */
-.pill.lglass,
-.ic.lglass {
+/* ---------- liquid-glass buttons (all buttons except Book a call) ----------
+   NB Chromium offsets an SVG backdrop-filter by the element's top/left ink overflow, so nothing on
+   a refracting element may paint above or left of its box: outer shadows only fall downward
+   (spread <= -1.5 x blur), text-shadow has no blur, and the focus ring sits inside.
+   Chromium: the SVG filter set by <GlassButtons/> lenses the backdrop at the rim, adds the fringe
+   and dims the centre; these layers add the generated specular rim (::before), a pointer-led glare
+   (::after), inner depth, a hairline chromatic edge and the drop shadow. Elsewhere the blur glass
+   from .lglass stands in. */
+.lglass[data-glass] {
+  --lg-tint: rgba(12, 12, 14, 0.2);
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.015) 42%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, 0.05)), var(--lg-tint);
   border-color: transparent;
   color: var(--fg);
+  box-shadow:
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.16),
+    inset 1px 1px 0.5px -0.5px rgba(150, 210, 255, 0.35),
+    inset -1px -1px 0.5px -0.5px rgba(255, 170, 140, 0.28),
+    inset 0 -10px 18px -12px rgba(0, 0, 0, 0.55),
+    inset 0 8px 14px -12px rgba(255, 255, 255, 0.22),
+    0 14px 18px -27px rgba(0, 0, 0, 0.9),
+    0 4px 4px -6px rgba(0, 0, 0, 0.55);
+  transition: background 0.35s var(--ease), transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s var(--ease);
+}
+.lglass[data-glass] > * {
+  position: relative;
+}
+.lglass[data-glass],
+.lglass[data-glass] > * {
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+}
+.lglass[data-glass]::after {
+  background: radial-gradient(120px 70px at var(--lg-gx, 26%) var(--lg-gy, 0%), rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 70%);
+  opacity: 0.55;
+}
+.lglass[data-glass][data-lg-hover]::after {
+  opacity: 1;
 }
 .pill.lglass:hover,
 .ic.lglass:hover {
   border-color: transparent;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04) 60%, rgba(255, 255, 255, 0.08)), rgba(12, 12, 14, 0.2);
+}
+@media (hover: hover) {
+  .lglass[data-glass]:hover {
+    transform: scale(1.035);
+    --lg-tint: rgba(12, 12, 14, 0.12);
+  }
+}
+.lglass[data-glass]:active {
+  transform: scale(0.96);
+  transition-duration: 0.15s;
 }
 /* primary actions keep their weight with a brighter glass instead of a solid fill */
 .pill.solid.lglass {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.09) 60%, rgba(255, 255, 255, 0.14)), rgba(12, 12, 14, 0.16);
+  --lg-tint: rgba(255, 255, 255, 0.07);
   color: var(--fg);
 }
-.pill.solid.lglass:hover {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.12) 60%, rgba(255, 255, 255, 0.18)), rgba(12, 12, 14, 0.12);
+@media (hover: hover) {
+  .pill.solid.lglass:hover {
+    --lg-tint: rgba(255, 255, 255, 0.16);
+  }
 }
 .pill.solid.lglass .icFill {
   fill: var(--fg);
@@ -426,13 +472,15 @@ html.cursorIn .cDot[data-state='text'] {
 }
 .lglass[data-glass]:focus-visible {
   outline: 2px solid var(--acc);
-  outline-offset: 3px;
+  outline-offset: -2px;
 }
-.lglass[data-glass] {
-  transition: background 0.3s var(--ease), transform 0.3s var(--ease);
-}
-.lglass[data-glass]:active {
-  transform: scale(0.97);
+@media (prefers-reduced-motion: reduce) {
+  .lglass[data-glass],
+  .lglass[data-glass]:hover,
+  .lglass[data-glass]:active {
+    transform: none;
+    transition: background 0.2s;
+  }
 }
 .brandBtn {
   width: 56px;
@@ -455,23 +503,45 @@ html.cursorIn .cDot[data-state='text'] {
 .crow {
   gap: 14px;
 }
-/* Book a call: frosted, not refracted, so it reads as the one primary action */
+/* Book a call: frosted, not refracted (heavy blur, milky tint, fine grain, soft rim), so it reads
+   as the one primary action and clearly differs from the clear glass around it */
 .pill.frost {
   position: relative;
-  color: var(--fg);
-  border: 1px solid rgba(255, 255, 255, 0.34);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.36), rgba(255, 255, 255, 0.2));
-  -webkit-backdrop-filter: blur(28px) saturate(160%);
-  backdrop-filter: blur(28px) saturate(160%);
+  isolation: isolate;
+  color: #0c0c0e;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.32 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 140px 140px,
+    radial-gradient(120% 140% at 20% 0%, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, rgba(246, 244, 240, 0.62), rgba(232, 230, 226, 0.5));
+  -webkit-backdrop-filter: blur(40px) saturate(150%) brightness(1.15);
+  backdrop-filter: blur(40px) saturate(150%) brightness(1.15);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.45),
-    inset 0 -10px 20px -14px rgba(255, 255, 255, 0.35),
-    0 14px 34px -14px rgba(0, 0, 0, 0.7);
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.28);
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.7),
+    inset 1px 0 0.5px rgba(255, 255, 255, 0.25),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.18),
+    inset 0 -14px 22px -16px rgba(255, 255, 255, 0.4),
+    inset 0 10px 18px -14px rgba(255, 255, 255, 0.45),
+    0 16px 36px -14px rgba(0, 0, 0, 0.75),
+    0 3px 8px rgba(0, 0, 0, 0.3);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: background 0.35s var(--ease), border-color 0.35s var(--ease), transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .pill.frost:hover {
-  border-color: rgba(255, 255, 255, 0.5);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.22));
+  border-color: rgba(255, 255, 255, 0.46);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0.32 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 140px 140px,
+    radial-gradient(120% 140% at 20% 0%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 60%),
+    linear-gradient(180deg, rgba(248, 246, 242, 0.7), rgba(236, 234, 230, 0.58));
+}
+@media (hover: hover) {
+  .pill.frost:hover {
+    transform: scale(1.025);
+  }
+}
+.pill.frost:active {
+  transform: scale(0.97);
+  transition-duration: 0.15s;
 }
 .pill.frost:focus-visible {
   outline: 2px solid var(--acc);
@@ -583,6 +653,8 @@ html.cursorIn .cDot[data-state='text'] {
 }
 .rw {
   display: block;
+  width: fit-content;
+  padding-inline-end: 0.08em;
   white-space: nowrap;
 }
 .rwLast {
@@ -592,7 +664,10 @@ html.cursorIn .cDot[data-state='text'] {
 /* rolling letters: each glyph in its own mask, a copy stacked above it */
 .rc {
   display: inline-block;
-  overflow: hidden;
+  /* mask vertically only: the negative tracking makes each glyph wider than its box, and a plain
+     overflow: hidden shaved the bowl of the final "b" */
+  overflow: visible;
+  clip-path: inset(0 -0.35em);
   vertical-align: top;
   padding: 0.04em 0 0.1em;
   margin: -0.04em 0 -0.1em;
@@ -1217,8 +1292,8 @@ html.popOpen .nav {
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  width: 9.6cqw;
-  height: 9.6cqw;
+  width: 16cqw;
+  height: 10.6cqw;
 }
 .stackHub {
   position: relative;
@@ -1228,33 +1303,57 @@ html.popOpen .nav {
 .hubGlass.lglass {
   position: absolute;
   inset: 0;
-  border-radius: 28%;
+  border-radius: 2.8cqw;
   display: flex;
   align-items: center;
   justify-content: center;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02)), #111114;
 }
-.hubMark {
-  font-family: var(--font-anton), 'Anton', sans-serif;
-  font-size: 3.6cqw;
-  line-height: 1;
-  letter-spacing: 0.01em;
-  color: var(--fg);
-  transform: translateY(4%);
+/* his name in a monoline script (Sacramento outlines): strokes trace once, then the ink fills */
+.hubName {
+  width: 84%;
+  height: 84%;
+  overflow: visible;
 }
-.hubDot {
-  position: absolute;
-  right: 13%;
-  top: 13%;
-  width: 11%;
-  height: 11%;
-  border-radius: 50%;
-  background: var(--acc);
+.hubName path {
+  fill: #edebe6;
+  stroke: #edebe6;
+  stroke-width: 0.5;
+  stroke-linejoin: round;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .caps:not([data-drawn]) .hubName path {
+    fill-opacity: 0;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  .caps[data-drawn] .hubName path {
+    fill-opacity: 0;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: hubDraw 1.05s cubic-bezier(0.55, 0.1, 0.35, 1) forwards, hubInk 0.7s ease-out forwards;
+    animation-delay: calc(var(--i) * 0.13s + 0.15s), calc(var(--i) * 0.13s + 0.95s);
+  }
+}
+@keyframes hubDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes hubInk {
+  to {
+    fill-opacity: 1;
+  }
+}
+.hubLogo {
+  max-width: 78%;
+  max-height: 78%;
+  object-fit: contain;
 }
 .hubRing {
   position: absolute;
   inset: 0;
-  border-radius: 28%;
+  border-radius: 2.8cqw;
   box-shadow: 0 0 0 1px rgba(237, 235, 230, 0.16);
   animation: hubRing 3.2s var(--ease) infinite;
   animation-play-state: paused;
@@ -1335,12 +1434,13 @@ html.popOpen .nav {
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 22cqw;
-    height: 22cqw;
+    width: 27cqw;
+    height: 17.5cqw;
     transform: translate(-50%, -50%);
   }
-  .orbitHub .hubMark {
-    font-size: 8.4cqw;
+  .orbitHub .hubGlass.lglass,
+  .orbitHub .hubRing {
+    border-radius: 4.6cqw;
   }
 }
 @keyframes orbitSpin {
@@ -1385,13 +1485,21 @@ html.popOpen .nav {
 .certNext {
   right: max(14px, calc(50% - var(--cw, 500px) / 2 - 72px));
 }
-.certArrow:hover {
-  transform: none;
-}
 /* a touch more tint so the chevron stays legible over white certificates */
 .certArrow.lglass,
 .certArrow.lglass:hover {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)), rgba(12, 12, 14, 0.42);
+  --lg-tint: rgba(12, 12, 14, 0.34);
+}
+.certVerify.pill {
+  position: absolute;
+  z-index: 60;
+  left: 50%;
+  bottom: 66px;
+  translate: -50% 0;
+  height: 40px;
+  padding: 0 18px;
+  font-size: 14.5px;
+  --lg-tint: rgba(12, 12, 14, 0.36);
 }
 .certs {
   padding-bottom: 60px;
@@ -1450,9 +1558,6 @@ html.popOpen .nav {
   color: var(--mute);
   margin-top: 6px;
 }
-.cmeta .pill {
-  margin-top: 16px;
-}
 
 /* ---------- connect ---------- */
 .connect {
@@ -1467,21 +1572,8 @@ html.popOpen .nav {
   line-height: 0.9;
   font-kerning: normal;
 }
-.cmail {
-  margin-top: 34px;
-  font-size: 21px;
-  color: var(--mute2);
-}
-.cmail a {
-  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
-  transition: color 0.3s, border-color 0.3s;
-}
-.cmail a:hover {
-  color: var(--fg);
-  border-color: var(--acc);
-}
 .crow {
-  margin-top: 24px;
+  margin-top: clamp(36px, 4vw, 52px);
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
@@ -1756,33 +1848,33 @@ html.popOpen .nav {
   gap: 14px;
   font-size: 17px;
 }
-.bcIc {
-  width: 36px;
-  height: 36px;
+/* the plus: a clear liquid-glass bead set into the frosted pill (refracts the pill's grain in
+   Chromium via data-glass; the rim, depth and fringe come from the shared glass layers) */
+.bcIc.lglass {
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--acc);
+  --lg-tint: rgba(255, 255, 255, 0.06);
   transition: transform 0.5s var(--ease), background 0.3s var(--ease);
 }
 .bcIc svg {
   width: 18px;
   height: 18px;
   fill: none;
-  stroke: #0c0c0e;
+  stroke: #fff;
   stroke-width: 2;
   stroke-linecap: round;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.45));
 }
-.bookCall:hover .bcIc {
+.bookCall:hover .bcIc.lglass {
   transform: rotate(90deg);
 }
-.bookCall.isOpen .bcIc {
+.bookCall.isOpen .bcIc.lglass {
   transform: rotate(45deg);
-  background: #0c0c0e;
-}
-.bookCall.isOpen .bcIc svg {
-  stroke: var(--fg);
+  --lg-tint: rgba(12, 12, 14, 0.35);
 }
 .bookCall:focus-visible,
 .cvPill:focus-visible,

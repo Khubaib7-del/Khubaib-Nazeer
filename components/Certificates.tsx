@@ -236,6 +236,12 @@ export default function Certificates() {
             <path d="M9 5l7 7-7 7" />
           </svg>
         </button>
+        {/* sits on the lower edge of the active certificate, so the glass has the certificate to bend */}
+        {c.verifyUrl && (
+          <a className="pill small lglass certVerify" data-glass href={c.verifyUrl} target="_blank" rel="noopener" aria-label={`Verify ${c.title}`}>
+            Verify <span aria-hidden="true">↗</span>
+          </a>
+        )}
       </div>
       <div className="cmeta" aria-live="polite">
         <h3>{c.title}</h3>
@@ -243,11 +249,6 @@ export default function Certificates() {
           {c.issuer}
           {c.date ? ` · ${c.date}` : ''}
         </p>
-        {c.verifyUrl && (
-          <a className="pill small lglass" data-glass href={c.verifyUrl} target="_blank" rel="noopener">
-            Verify <span aria-hidden="true">↗</span>
-          </a>
-        )}
       </div>
       <ul className="sr-only" aria-label="All certificates">
         {certificates.map((cert) => (

@@ -1,4 +1,3 @@
-import { profile } from '@/lib/content';
 import BookCall from './BookCall';
 import { CvButton } from './Cv';
 import SocialLinks from './SocialLinks';
@@ -9,9 +8,6 @@ export default function Connect() {
       <h2 className="big" id="contact-title" data-reveal>
         <span className="wm"><span className="w">Let&apos;s</span></span> <span className="wm"><span className="w light">build.</span></span>
       </h2>
-      <p className="cmail" data-fade>
-        <a href={`mailto:${profile.email}`}>{profile.email}</a>
-      </p>
       <div data-fade>
         <SocialLinks className="crow" brand />
       </div>

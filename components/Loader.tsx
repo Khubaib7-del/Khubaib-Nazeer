@@ -6,7 +6,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { LINE_PATHS, LINE_VIEWBOX } from '@/lib/lineArt';
 import { LOADER_DONE, getLenis } from '@/lib/scroll';
 import { profile } from '@/lib/content';
-import { hideRoll, rollIn } from '@/lib/roll';
+import { hideRoll, rollChars } from '@/lib/roll';
 
 const HALVES = ['KHUBAIB', 'NAZEER'];
 
@@ -61,35 +61,30 @@ export default function Loader() {
     // Hidden from first paint until every stroke is reset, so the finished portrait never flashes.
     draw.classList.add('ready');
 
-    gsap.set(rule, { width: 0, xPercent: -50 });
+    // the rule grows with scaleX (compositor only), not width
+    gsap.set(rule, { width: narrow ? Math.min(260, vw * 0.6) : Math.min(560, vw * 0.39), xPercent: -50, scaleX: 0, transformOrigin: '50% 50%' });
     gsap.set(pcard, { ...start, opacity: 0, clipPath: 'inset(50% 0% 50% 0% round 24px)', borderRadius: 24 });
     gsap.set(pimg, { scale: 1.12 });
     if (heroName) hideRoll(heroName);
-    let rolled = false;
-    const roll = () => {
-      if (rolled || !heroName) return;
-      rolled = true;
-      rollIn(heroName);
-    };
-    gsap.set(heroCtas, { opacity: 0, y: 26, filter: 'blur(6px)' });
-    gsap.set(nav, { opacity: 0, y: -16, filter: 'blur(6px)' });
+    gsap.set(heroCtas, { opacity: 0, y: 26 });
+    gsap.set(nav, { opacity: 0, y: -16 });
 
     let finished = false;
     const finish = () => {
       if (finished) return;
       finished = true;
       html.classList.remove('loading');
-      roll();
-      gsap.set([heroCtas, nav], { clearProps: 'all' });
       if (heroImg) heroImg.style.opacity = '1';
       getLenis()?.start();
       window.dispatchEvent(new Event(LOADER_DONE));
       ScrollTrigger.refresh();
     };
 
-    const tl = gsap.timeline({ onComplete: finish });
+    // One timeline for the whole intro, including the hero name. It waits for the fonts (preloaded,
+    // so normally no wait at all) so the name never re-lays out mid-roll.
+    const tl = gsap.timeline({ paused: true });
     // The letters rise with a CSS animation from first paint (no JS wait); see .lc in globals.css.
-    tl.to(rule, { width: narrow ? Math.min(260, vw * 0.6) : Math.min(560, vw * 0.39), duration: 1.2, ease: 'power2.inOut' }, 0.4);
+    tl.to(rule, { scaleX: 1, duration: 1.2, ease: 'power2.inOut' }, 0.4);
     tl.to(rule, { opacity: 0, duration: 0.6, ease: 'power2.inOut' }, 1.6);
     tl.to(halves[0], narrow ? { y: -split, duration: 0.9, ease: 'power2.inOut' } : { x: -split, duration: 0.9, ease: 'power2.inOut' }, 1.6);
     tl.to(halves[1], narrow ? { y: split, duration: 0.9, ease: 'power2.inOut' } : { x: split, duration: 0.9, ease: 'power2.inOut' }, 1.6);
@@ -100,18 +95,37 @@ export default function Loader() {
     tl.to(lname, { opacity: 0, filter: 'blur(12px)', duration: 0.7, ease: 'power2.inOut' }, 4.6);
     tl.to(loader, { opacity: 0, duration: 1.0, ease: 'power2.inOut' }, 4.8);
     tl.add(() => {
+      // FLIP: park the card on the hero portrait's box, then animate only its transform from the
+      // centred start box, so the morph never touches layout.
       const r = heroImg?.getBoundingClientRect();
       const tgt = r ? { left: r.left, top: r.top, width: r.width, height: r.height } : start;
-      tl.to(pcard, { ...tgt, borderRadius: 28, duration: 1.4, ease: 'power2.inOut' }, 4.8);
+      const now = pcard.getBoundingClientRect();
+      gsap.set(pcard, { ...tgt, clipPath: 'none', borderRadius: 28, transformOrigin: '0 0', x: now.left - tgt.left, y: now.top - tgt.top, scaleX: now.width / tgt.width, scaleY: now.height / tgt.height, force3D: true });
+      tl.to(pcard, { x: 0, y: 0, scaleX: 1, scaleY: 1, duration: 1.4, ease: 'power2.inOut' }, 4.8);
       tl.to(pimg, { scale: 1.06, duration: 1.4, ease: 'power2.inOut' }, 4.8);
     }, 4.8);
-    tl.add(roll, 5.35);
-    tl.to(nav, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1, ease: 'expo.out' }, 5.8);
-    tl.to(heroCtas, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1, ease: 'expo.out' }, 6.0);
     tl.add(() => {
       if (heroImg) heroImg.style.opacity = '1';
     }, 6.2);
     tl.set(pcard, { display: 'none' }, 6.25);
+    // the name rolls in only once the portrait has settled
+    if (heroName) {
+      tl.fromTo(rollChars(heroName), { yPercent: 230 }, { yPercent: 0, duration: 1.3, ease: 'expo.out', stagger: 0.045, force3D: true, clearProps: 'transform' }, 6.45);
+    }
+    // unlock the page (and let ScrollTrigger measure) before the name starts, so no refresh lands mid-roll
+    tl.add(finish, 6.26);
+    tl.to(nav, { opacity: 1, y: 0, duration: 1, ease: 'expo.out', clearProps: 'opacity,transform' }, 6.5);
+    tl.to(heroCtas, { opacity: 1, y: 0, duration: 1, ease: 'expo.out', clearProps: 'opacity,transform' }, 6.7);
+    let started = false;
+    const start0 = () => {
+      if (started) return;
+      started = true;
+      tl.play();
+    };
+    if (document.fonts && document.fonts.status !== 'loaded') {
+      document.fonts.ready.then(start0);
+      window.setTimeout(start0, 1500);
+    } else start0();
 
     // Skip: any key, click or wheel speeds the rest of the intro up.
     const skip = () => tl.timeScale(4);

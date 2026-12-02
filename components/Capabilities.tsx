@@ -3,7 +3,7 @@
 /*
  * Capabilities: the stack as a beam network.
  *
- * Desktop (>= 768px): the KN mark sits in the middle as the hub; every tool is a logo in one of
+ * Desktop (>= 768px): his name, in a monoline script that draws itself once, is the hub; every tool is a logo in one of
  * four clusters. Each logo has a curved branch into its cluster's junction, the branches merge
  * into one trunk, and a light pulse runs from the logo to the hub on its own staggered timing
  * (after Magic UI's Animated Beam and branching MCP-tree diagrams). Hovering a logo lights its
@@ -18,6 +18,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { stackGroups, type StackItem } from '@/lib/content';
 import LiquidGlass from './LiquidGlass';
+import { HUB_NAME_PATHS, HUB_NAME_VIEWBOX } from '@/lib/hubName';
+
+/**
+ * Optional logo for the hub. Set it to an image path in /public (e.g. '/media/logo.svg') and the
+ * hub shows the image instead of the drawn name; leave it null to show the name.
+ */
+export const HUB_LOGO: string | null = null;
 
 const VW = 1200;
 const VH = 680;
@@ -65,11 +72,12 @@ function buildNetwork() {
   for (const g of stackGroups) {
     const s = SECTORS[g.key];
     // junction where the branches merge, and the point on the hub the trunk docks into
-    const jx = HX + s.side * 142;
-    const jy = HY + (s.up ? -48 : 48);
-    const ex = HX + s.side * 58;
-    const ey = HY + (s.up ? -16 : 16);
-    const trunk = `C${f(jx - s.side * 52)} ${f(jy)} ${f(ex + s.side * 46)} ${f(ey)} ${f(ex)} ${f(ey)}`;
+    // (the hub is 16cqw x 10.6cqw, so its side sits at HX +/- 96 in this 1200-wide space)
+    const jx = HX + s.side * 168;
+    const jy = HY + (s.up ? -52 : 52);
+    const ex = HX + s.side * 96;
+    const ey = HY + (s.up ? -22 : 22);
+    const trunk = `C${f(jx - s.side * 36)} ${f(jy)} ${f(ex + s.side * 32)} ${f(ey)} ${f(ex)} ${f(ey)}`;
     trunks.push({ d: `M${f(jx)} ${f(jy)} ${trunk}` });
     const n = g.items.length;
     const outer = Math.ceil(n / 2);
@@ -105,14 +113,24 @@ const timing = (i: number) => {
   return { dur, delay: -((i * 1.37) % dur) };
 };
 
-function Hub({ small = false }: { small?: boolean }) {
+/** "Khubaib" over "Nazeer" in Sacramento outlines; each glyph traces its stroke, then fills. */
+function HubName() {
+  return (
+    <svg className="hubName" viewBox={HUB_NAME_VIEWBOX} preserveAspectRatio="xMidYMid meet">
+      {HUB_NAME_PATHS.map((p, i) => (
+        <path key={i} d={p.d} pathLength={1} style={{ ['--i' as string]: i }} />
+      ))}
+    </svg>
+  );
+}
+
+function Hub({ small = false, logo = HUB_LOGO }: { small?: boolean; logo?: string | null }) {
   return (
     <div className={`stackHub${small ? ' isSmall' : ''}`}>
       <i className="hubRing" />
       <i className="hubRing r2" />
       <LiquidGlass className="hubGlass">
-        <span className="hubMark">KN</span>
-        <span className="hubDot" />
+        {logo ? <img className="hubLogo" src={logo} alt="" decoding="async" draggable={false} /> : <HubName />}
       </LiquidGlass>
     </div>
   );
@@ -130,7 +148,21 @@ export default function Capabilities() {
       else delete el.dataset.play;
     });
     io.observe(el);
-    return () => io.disconnect();
+    // the hub name draws itself the first time it is well in view, then stays drawn
+    const draw = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((x) => x.isIntersecting)) {
+          el.dataset.drawn = '1';
+          draw.disconnect();
+        }
+      },
+      { threshold: 0.75 }
+    );
+    el.querySelectorAll('.hubName').forEach((n) => draw.observe(n));
+    return () => {
+      io.disconnect();
+      draw.disconnect();
+    };
   }, []);
 
   const hn = hot === null ? null : NET.nodes[hot];

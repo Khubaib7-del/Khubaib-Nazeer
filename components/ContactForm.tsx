@@ -111,7 +111,7 @@ export default function ContactForm() {
             {state.message}{' '}
             {state.mailto && (
               <>
-                You can <a href={state.mailto}>email it instead</a> to {profile.email}.
+                You can <a href={state.mailto}>email it instead</a>.
               </>
             )}
           </p>

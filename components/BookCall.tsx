@@ -66,7 +66,7 @@ export default function BookCall({ children }: { children?: React.ReactNode }) {
           onClick={() => setOpen((o) => !o)}
         >
           Book a call
-          <span className="bcIc" aria-hidden="true">
+          <span className="bcIc lglass" data-glass aria-hidden="true">
             <svg viewBox="0 0 24 24">
               <path d="M12 6v12M6 12h12" />
             </svg>

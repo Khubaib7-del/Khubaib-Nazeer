@@ -47,9 +47,16 @@ const LUT = typeof window === 'undefined' ? null : bezelLut(0.9);
 
 type Maps = { w: number; h: number; disp: string; spec: string; scale: number };
 
-export function buildMaps(w: number, h: number, radius: number): Maps {
+/**
+ * `kind: 'nav'` is the bar's tuning (unchanged). `kind: 'button'` lenses harder (bigger scale,
+ * wider fringe) and draws a brighter rim with a second inner hairline, so small controls read as
+ * glass. Both encode the bezel weight in the blue channel of the displacement map (feDisplacementMap
+ * only reads R/G), which the button filter uses to light the rim and keep the centre calm.
+ */
+export function buildMaps(w: number, h: number, radius: number, kind: 'nav' | 'button' = 'nav'): Maps {
+  const btn = kind === 'button';
   const r = Math.min(radius, w / 2, h / 2);
-  const bezel = Math.max(6, Math.min(r, h * 0.44));
+  const bezel = Math.max(6, Math.min(r, h * (btn ? 0.38 : 0.44)));
   const lut = LUT ?? bezelLut(0.9);
   const cx = w / 2;
   const cy = h / 2;
@@ -97,7 +104,9 @@ export function buildMaps(w: number, h: number, radius: number): Maps {
       const g = geo(x + 0.5, y + 0.5);
       let vx = 0;
       let vy = 0;
+      let rimW = 0;
       if (g.dist >= 0 && g.dist < bezel) {
+        rimW = Math.pow(1 - g.dist / bezel, 1.6);
         const m = lut[Math.min(SAMPLES - 1, Math.round((g.dist / bezel) * (SAMPLES - 1)))];
         // convex glass bends rays inward: sample the backdrop from further inside
         vx = -g.nx * m;
@@ -105,7 +114,7 @@ export function buildMaps(w: number, h: number, radius: number): Maps {
       }
       d[i] = 128 + vx * 127;
       d[i + 1] = 128 + vy * 127;
-      d[i + 2] = 128;
+      d[i + 2] = Math.round(rimW * 255);
       d[i + 3] = 255;
     }
   }
@@ -129,13 +138,22 @@ export function buildMaps(w: number, h: number, radius: number): Maps {
       const g = geo((x + 0.5) / dpr, (y + 0.5) / dpr);
       if (g.dist < 0) continue;
       const dot = g.nx * lx + g.ny * ly;
-      const facing = dot > 0 ? dot : -dot * 0.5; // opposite rim catches a weaker bounce
-      // thin bright hairline on the very edge
-      const rim = Math.max(0, 1 - g.dist / 1.6);
-      // soft glow riding the inside of the bezel where the curvature is steep
+      const facing = dot > 0 ? dot : -dot * (btn ? 0.62 : 0.5); // opposite rim catches a weaker bounce
       const t = g.dist / bezel;
-      const glow = t < 1 ? Math.pow(1 - t, 3) * 0.32 : 0;
-      const a = Math.min(1, (rim * (0.28 + 0.72 * facing * facing) + glow * facing) * 1.0);
+      let a: number;
+      if (btn) {
+        // bright outer hairline, a fainter inner stroke just inside it, and a glow down the bezel
+        const rim = Math.max(0, 1 - g.dist / 1.3);
+        const inner = Math.max(0, 1 - Math.abs(g.dist - 2.6) / 0.9);
+        const glow = t < 1 ? Math.pow(1 - t, 2.2) * 0.42 : 0;
+        a = Math.min(1, rim * (0.42 + 0.58 * facing * facing) + inner * 0.34 * facing + glow * facing);
+      } else {
+        // thin bright hairline on the very edge
+        const rim = Math.max(0, 1 - g.dist / 1.6);
+        // soft glow riding the inside of the bezel where the curvature is steep
+        const glow = t < 1 ? Math.pow(1 - t, 3) * 0.32 : 0;
+        a = Math.min(1, (rim * (0.28 + 0.72 * facing * facing) + glow * facing) * 1.0);
+      }
       const i = (y * SW + x) * 4;
       s[i] = 255;
       s[i + 1] = 255;
@@ -145,7 +163,7 @@ export function buildMaps(w: number, h: number, radius: number): Maps {
   }
   x2.putImageData(simg, 0, 0);
 
-  return { w: W, h: H, disp: c1.toDataURL('image/png'), spec: c2.toDataURL('image/png'), scale: Math.round(bezel * 1.6) };
+  return { w: W, h: H, disp: c1.toDataURL('image/png'), spec: c2.toDataURL('image/png'), scale: Math.round(bezel * (btn ? 2.3 : 1.6)) };
 }
 
 export function supportsSvgBackdrop() {
@@ -264,19 +282,38 @@ export default function LiquidGlass({ className = '', children }: Props) {
   );
 }
 
-/** The refraction filter markup for one set of maps (same passes as the nav bar). */
+/**
+ * The refraction filter for a glass button (Chromium). Per pass:
+ *  1. a faint, low-frequency texture is mixed into the backdrop, so the lens has something to bend
+ *     even over the flat page colour (the material reads as glass instead of a dark hole),
+ *  2. R/G/B are displaced at 1 / 0.9 / 0.8 of the scale for a visible chromatic fringe at the edge,
+ *  3. the result is saturated, then lit along the bezel (weight from the map's blue channel) and
+ *     dimmed in the flat centre, so the rim glows while text in the middle stays legible even over
+ *     white certificates.
+ */
 function filterMarkup(id: string, m: Maps) {
   const pass = (k: number, ch: string, out: string) =>
-    `<feDisplacementMap in="src" in2="map" scale="${m.scale * k}" xChannelSelector="R" yChannelSelector="G" result="d${out}"/>` +
+    `<feDisplacementMap in="src" in2="map" scale="${Math.round(m.scale * k)}" xChannelSelector="R" yChannelSelector="G" result="d${out}"/>` +
     `<feColorMatrix in="d${out}" type="matrix" values="${ch}" result="${out}"/>`;
+  const lin = (slope: number, icpt = 0) =>
+    `<feFuncR type="linear" slope="${slope}" intercept="${icpt}"/><feFuncG type="linear" slope="${slope}" intercept="${icpt}"/><feFuncB type="linear" slope="${slope}" intercept="${icpt}"/>`;
   return (
     `<filter id="${id}" x="0" y="0" width="${m.w}" height="${m.h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">` +
-    `<feGaussianBlur in="SourceGraphic" stdDeviation="1.1" result="src"/>` +
+    `<feTurbulence type="fractalNoise" baseFrequency="0.035 0.05" numOctaves="2" seed="7" result="tx0"/>` +
+    `<feColorMatrix in="tx0" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0.9 0 0 0 -0.3" result="tx"/>` +
+    `<feComposite in="tx" in2="SourceGraphic" operator="arithmetic" k1="0" k2="0.14" k3="1" k4="0" result="tex"/>` +
+    `<feGaussianBlur in="tex" stdDeviation="0.5" result="src"/>` +
     `<feImage href="${m.disp}" x="0" y="0" width="${m.w}" height="${m.h}" preserveAspectRatio="none" result="map"/>` +
     pass(1, '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0', 'r') +
-    pass(0.93, '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0', 'g') +
-    pass(0.86, '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0', 'b') +
-    `<feBlend in="r" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="b" mode="screen"/></filter>`
+    pass(0.9, '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0', 'g') +
+    pass(0.8, '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0', 'b') +
+    `<feBlend in="r" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="b" mode="screen" result="refr"/>` +
+    `<feColorMatrix in="refr" type="saturate" values="1.8" result="sat"/>` +
+    `<feComponentTransfer in="sat" result="lit">${lin(1.55, 0.05)}</feComponentTransfer>` +
+    `<feComponentTransfer in="sat" result="calm">${lin(0.42)}</feComponentTransfer>` +
+    `<feColorMatrix in="map" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 1 0 0" result="rim"/>` +
+    `<feComposite in="lit" in2="rim" operator="in" result="edge"/>` +
+    `<feComposite in="edge" in2="calm" operator="over"/></filter>`
   );
 }
 
@@ -311,7 +348,7 @@ export function GlassButtons() {
       keys.set(el, k);
       let entry = cache.get(k);
       if (!entry) {
-        const maps = buildMaps(w, h, r);
+        const maps = buildMaps(w, h, r, 'button');
         const id = `lgb${cache.size}`;
         if (refract) defs.insertAdjacentHTML('beforeend', filterMarkup(id, maps));
         entry = { id, spec: maps.spec };
@@ -319,7 +356,7 @@ export function GlassButtons() {
       }
       el.style.setProperty('--lg-spec', `url(${entry.spec})`);
       if (refract) {
-        const bf = `url(#${entry.id}) saturate(1.5) brightness(0.74)`;
+        const bf = `url(#${entry.id})`;
         el.style.backdropFilter = bf;
         el.style.setProperty('-webkit-backdrop-filter', bf);
         el.dataset.lg = 'refract';
