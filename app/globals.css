@@ -234,67 +234,66 @@ html.cursorIn .cRing {
   opacity: 1;
 }
 .cDot {
-  width: 6px;
-  height: 6px;
-  margin: -3px 0 0 -3px;
-  border-radius: 50%;
-  background: #fff;
-  mix-blend-mode: difference;
+  width: 26px;
+  height: 26px;
+  /* the arrow's tip sits on the pointer's hotspot */
+  margin: -3px 0 0 -3.6px;
 }
+.cArrow {
+  display: block;
+  overflow: visible;
+  transform-origin: 14% 12%;
+  transition: transform 0.28s var(--ease), filter 0.28s var(--ease);
+  filter: drop-shadow(0 0 2px rgba(255, 90, 31, 0.95)) drop-shadow(0 0 7px rgba(255, 90, 31, 0.55))
+    drop-shadow(0 3px 6px rgba(0, 0, 0, 0.55));
+}
+.cArrow path {
+  fill: #0c0c0e;
+  stroke: var(--acc);
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  paint-order: stroke;
+}
+.cDot[data-state='link'] .cArrow,
+.cDot[data-state='label'] .cArrow {
+  transform: scale(1.18);
+  filter: drop-shadow(0 0 3px rgba(255, 90, 31, 1)) drop-shadow(0 0 12px rgba(255, 90, 31, 0.75))
+    drop-shadow(0 3px 6px rgba(0, 0, 0, 0.55));
+}
+.cDot.down .cArrow {
+  transform: scale(0.86);
+}
+html.cursorIn .cDot[data-state='text'] {
+  opacity: 0;
+}
+/* tag that rides beside the arrow over data-cursor elements */
 .cRing {
-  width: 38px;
-  height: 38px;
-  margin: -19px 0 0 -19px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.cRing::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 999px;
-  border: 1.5px solid rgba(255, 255, 255, 0.9);
-  mix-blend-mode: difference;
-  transition: transform 0.45s var(--ease), background 0.35s var(--ease), border-color 0.35s var(--ease), opacity 0.35s var(--ease);
+  width: 0;
+  height: 0;
 }
 .cLabel {
-  position: relative;
-  font-size: 13px;
+  position: absolute;
+  left: 22px;
+  top: 20px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #0c0c0e;
+  border: 1px solid var(--acc);
+  box-shadow: 0 0 10px rgba(255, 90, 31, 0.45), 0 6px 18px -6px rgba(0, 0, 0, 0.7);
+  font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.01em;
-  color: #0c0c0e;
-  opacity: 0;
-  transform: scale(0.6);
-  transition: opacity 0.3s var(--ease), transform 0.4s var(--ease);
+  color: var(--fg);
   white-space: nowrap;
-}
-.cRing[data-state='link']::before {
-  transform: scale(1.55);
-  background: rgba(255, 255, 255, 0.12);
-}
-html.cursorIn .cDot[data-state='link'],
-html.cursorIn .cDot[data-state='label'],
-html.cursorIn .cDot[data-state='text'],
-html.cursorIn .cRing[data-state='text'] {
   opacity: 0;
-}
-.cRing[data-state='label']::before {
-  transform: scale(2.3);
-  background: var(--fg);
-  border-color: var(--fg);
-  mix-blend-mode: normal;
-  box-shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.6);
+  transform: scale(0.7) translateY(-4px);
+  transform-origin: 0 0;
+  transition: opacity 0.25s var(--ease), transform 0.35s var(--ease);
 }
 .cRing[data-state='label'] .cLabel {
   opacity: 1;
   transform: none;
-}
-.cRing.down::before {
-  transform: scale(0.8);
-}
-.cRing[data-state='label'].down::before {
-  transform: scale(2.1);
 }
 
 /* ---------- liquid glass ---------- */
