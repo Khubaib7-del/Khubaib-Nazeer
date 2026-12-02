@@ -64,17 +64,23 @@ export default function Certificates() {
   useEffect(() => {
     const root = rootRef.current!;
     const fit = () => {
-      // Card size follows the viewport (width and height) and the stage is always exactly
-      // as tall as the card plus room for its shadow, so the title below can never be covered.
-      const w = root.clientWidth;
+      // Cards are sized to be read: ~60vw on desktop (capped at 860px), ~88vw on phones, and never
+      // taller than ~78% of the viewport. The stage is always as tall as the tallest card plus room
+      // for its shadow and the scroll-grow offset, so the title below can never be covered.
+      const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const byHeight = Math.max(200, (vh - 380) * (900 / 695));
-      const cw = Math.round(w < 700 ? Math.min(300, w * 0.74, byHeight) : Math.min(500, w * 0.4, byHeight));
-      spread.current = w < 700 ? Math.min(150, w * 0.32) : Math.min(300, cw * 0.6);
+      const byHeight = Math.max(220, vh * 0.78 * (900 / 695));
+      const cw = Math.round(vw < 700 ? Math.min(vw * 0.88, byHeight) : Math.min(860, vw * 0.6, byHeight));
+      spread.current = vw < 700 ? Math.min(150, vw * 0.3) : Math.min(420, cw * 0.5);
       root.style.setProperty('--cw', `${cw}px`);
-      root.style.height = `${Math.round((cw * 695) / 900) + 56}px`;
+      root.style.height = `${Math.round((cw * 695) / 900) + (vw < 700 ? 48 : 80)}px`;
       layout(pos.current);
     };
+    // images that finished loading before hydration missed onLoad: give them their own proportions too
+    cardRefs.current.forEach((el) => {
+      const im = el?.querySelector('img');
+      if (el && im?.complete && im.naturalWidth) el.style.aspectRatio = `${im.naturalWidth} / ${im.naturalHeight}`;
+    });
     const ro = new ResizeObserver(fit);
     ro.observe(root);
     window.addEventListener('resize', fit);
@@ -175,7 +181,11 @@ export default function Certificates() {
               onClick={() => !drag.current?.moved && go(i)}
               aria-hidden={i !== active}
             >
-              <img src={cert.image} srcSet={`${cert.image.replace('.webp', '-600.webp')} 600w, ${cert.image} 900w`} sizes="(max-width: 700px) 300px, 500px" alt={cert.alt} loading="lazy" decoding="async" width={900} height={695} draggable={false} />
+              <img src={cert.image} srcSet={`${cert.image.replace('.webp', '-600.webp')} 600w, ${cert.image} 900w`} sizes="(max-width: 700px) 88vw, 860px" alt={cert.alt} loading="lazy" decoding="async" width={900} height={695} draggable={false} onLoad={(e) => {
+                  // keep each certificate's own proportions (some are wider than 900 × 695) instead of cropping
+                  const im = e.currentTarget;
+                  if (im.naturalWidth && im.naturalHeight) im.parentElement!.style.aspectRatio = `${im.naturalWidth} / ${im.naturalHeight}`;
+                }} />
             </div>
           ))}
         </div>

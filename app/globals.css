@@ -1345,8 +1345,8 @@ html.popOpen .nav {
 }
 .depth {
   position: relative;
-  height: calc(var(--cw) * 0.7722 + 56px);
-  perspective: 1400px;
+  height: calc(var(--cw) * 0.7722 + 80px);
+  perspective: 2000px;
   margin-top: 20px;
   cursor: grab;
   touch-action: pan-y;
@@ -1372,16 +1372,17 @@ html.popOpen .nav {
   cursor: pointer;
 }
 .cc img {
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   pointer-events: none;
 }
 .cmeta {
   position: relative;
   z-index: 2;
   text-align: center;
-  margin-top: 22px;
+  margin-top: 28px;
   padding: 0 20px;
   min-height: 130px;
 }
@@ -1434,7 +1435,7 @@ html.popOpen .nav {
 }
 .cform {
   max-width: 720px;
-  margin: 72px auto 0;
+  margin: 28px auto 0;
   padding: 28px;
   border-radius: 24px;
   background: var(--card);
@@ -1711,6 +1712,185 @@ html.popOpen .nav {
   stroke: currentColor;
 }
 
+/* ---------- book a call (collapsible enquiry form) ---------- */
+.ctaRow {
+  margin-top: 56px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 0 20px;
+}
+.pill.bookCall {
+  height: 56px;
+  padding: 0 10px 0 28px;
+  gap: 14px;
+  font-size: 17px;
+}
+.bcIc {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--acc);
+  transition: transform 0.5s var(--ease), background 0.3s var(--ease);
+}
+.bcIc svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: #0c0c0e;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.bookCall:hover .bcIc {
+  transform: rotate(90deg);
+}
+.bookCall.isOpen .bcIc {
+  transform: rotate(45deg);
+  background: #0c0c0e;
+}
+.bookCall.isOpen .bcIc svg {
+  stroke: var(--fg);
+}
+.bookCall:focus-visible,
+.cvPill:focus-visible,
+.cvIc:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 3px;
+}
+.pill.cvPill {
+  height: 56px;
+  padding: 0 26px;
+  font-size: 17px;
+}
+.cvPill svg {
+  width: 19px;
+  height: 19px;
+}
+.bcPanel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: grid-template-rows 0.55s var(--ease), opacity 0.4s var(--ease), transform 0.55s var(--ease);
+}
+.bcPanel.isOpen {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: none;
+}
+.bcInner {
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 2px 2px;
+}
+.bcPanel.isSettled .bcInner {
+  overflow: visible;
+}
+
+/* ---------- CV preview ---------- */
+.navSocial + .cvIc {
+  margin-left: -14px;
+}
+html.cvOpen,
+html.cvOpen body {
+  overflow: hidden;
+}
+.cvDialog {
+  margin: auto;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--fg);
+  width: min(980px, 94vw);
+  max-height: 92svh;
+  overflow: visible;
+}
+.cvDialog::backdrop {
+  background: rgba(6, 6, 8, 0.72);
+  backdrop-filter: blur(10px) saturate(1.1);
+}
+.cvDialog[open] .cvFrame {
+  animation: cvIn 0.45s var(--ease);
+}
+@keyframes cvIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+}
+.cvFrame {
+  display: flex;
+  flex-direction: column;
+  height: min(1100px, 92svh);
+  border-radius: 26px;
+  padding: 10px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03) 40%, rgba(255, 255, 255, 0.05)), rgba(18, 18, 22, 0.72);
+  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 60px 120px -30px rgba(0, 0, 0, 0.9);
+}
+.cvHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 4px 12px 14px;
+}
+.cvHead h2 {
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.cvActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cvActions .pill svg {
+  width: 17px;
+  height: 17px;
+}
+.cvDoc {
+  flex: 1;
+  min-height: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #1a1a1e;
+}
+.cvDoc iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.cvFallback {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.03);
+  padding: 40px 20px;
+  text-align: center;
+}
+.cvFallback > svg {
+  width: 44px;
+  height: 44px;
+  stroke-width: 1.4;
+}
+.cvFallback p {
+  color: var(--mute2);
+  font-size: 15px;
+  word-break: break-all;
+}
+
 /* ---------- responsive ---------- */
 @media (max-width: 1080px) {
   .navLinks {
@@ -1742,6 +1922,9 @@ html.popOpen .nav {
   .socialIc {
     width: 38px;
     height: 38px;
+  }
+  .navSocial + .cvIc {
+    margin-left: -4px;
   }
   .hero {
     height: auto;
@@ -1791,8 +1974,15 @@ html.popOpen .nav {
   .cgrid {
     grid-template-columns: 1fr;
   }
+  .ctaRow {
+    margin-top: 44px;
+  }
+  .cvFrame {
+    height: auto;
+    min-height: 340px;
+  }
   .cform {
-    margin: 56px 16px 0;
+    margin: 22px 16px 0;
     padding: 20px;
   }
   .foot {

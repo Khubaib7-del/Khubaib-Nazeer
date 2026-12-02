@@ -7,6 +7,7 @@ import Capabilities from '@/components/Capabilities';
 import Certificates from '@/components/Certificates';
 import Connect from '@/components/Connect';
 import Cursor from '@/components/Cursor';
+import { CvModal } from '@/components/Cv';
 
 export default function Page() {
   return (
@@ -25,6 +26,7 @@ export default function Page() {
       </main>
       <SmoothScroll />
       <ScrollEffects />
+      <CvModal />
       <Cursor />
     </>
   );

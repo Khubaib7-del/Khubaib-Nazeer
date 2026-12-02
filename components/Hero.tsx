@@ -1,6 +1,7 @@
 import SocialLinks from './SocialLinks';
 import RollingName from './RollingName';
 import LiquidGlass from './LiquidGlass';
+import { CvButton } from './Cv';
 import { profile } from '@/lib/content';
 
 export function Nav() {
@@ -17,6 +18,7 @@ export function Nav() {
           <a href="#contact">Contact</a>
         </nav>
         <SocialLinks className="navSocial" />
+        <CvButton variant="icon" />
         <a className="pill solid navCta" href="#contact">
           Get in touch <span aria-hidden="true">↗</span>
         </a>

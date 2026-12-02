@@ -1,5 +1,6 @@
 import { profile } from '@/lib/content';
-import ContactForm from './ContactForm';
+import BookCall from './BookCall';
+import { CvButton } from './Cv';
 import SocialLinks from './SocialLinks';
 
 export default function Connect() {
@@ -15,7 +16,9 @@ export default function Connect() {
         <SocialLinks className="crow" withText />
       </div>
       <div data-fade>
-        <ContactForm />
+        <BookCall>
+          <CvButton />
+        </BookCall>
       </div>
       <footer className="foot">
         <span>© 2026 Khubaib Nazeer · {profile.location}</span>
