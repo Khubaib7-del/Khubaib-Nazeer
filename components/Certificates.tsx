@@ -24,6 +24,9 @@ export default function Certificates() {
   const hovered = useRef(false);
   const wheeling = useRef(false);
   const spread = useRef(300);
+  // Phones / touch screens: the side cards are dimmed but not blurred. A live blur on four large
+  // layers is re-run on every scrolled frame and was one of the costliest parts of the page there.
+  const softBlur = useRef(true);
 
   const layout = useCallback((p: number) => {
     const sp = spread.current;
@@ -35,7 +38,9 @@ export default function Certificates() {
       const ad = Math.abs(d);
       el.style.transform = `translate(-50%, -50%) translate3d(${d * sp}px, 0, ${-ad * 260}px) rotateY(${-d * 22}deg)`;
       el.style.opacity = String(Math.max(0, Math.min(1, 1.9 - ad * 0.55)));
-      el.style.filter = `blur(${(ad * 3).toFixed(2)}px) brightness(${(1 - ad * 0.3).toFixed(3)})`;
+      el.style.filter = softBlur.current
+        ? `blur(${(ad * 3).toFixed(2)}px) brightness(${(1 - ad * 0.3).toFixed(3)})`
+        : `brightness(${(1 - ad * 0.3).toFixed(3)})`;
       el.style.zIndex = String(50 - Math.round(ad * 10));
       el.style.pointerEvents = ad < 1.6 ? 'auto' : 'none';
     });
@@ -64,6 +69,7 @@ export default function Certificates() {
 
   useEffect(() => {
     const root = rootRef.current!;
+    softBlur.current = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     const fit = () => {
       // Cards are sized to be read: ~60vw on desktop (capped at 860px), ~88vw on phones, and never
       // taller than ~78% of the viewport. The stage is always as tall as the tallest card plus room

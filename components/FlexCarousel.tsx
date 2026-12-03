@@ -15,11 +15,17 @@
  *  - onHover callback with the hovered card's viewport rect (for the pop-up preview);
  *  - a fixed 'wide' (16:10) fit; scroll nudge from the page; intro waits until visible;
  *  - Tailwind classes replaced by plain styles; vertical wheel is not captured by default.
+ *  - performance: frames run on the shared GSAP ticker (one loop with Lenis/ScrollTrigger), only
+ *    while the carousel is actually on screen; device pixel ratio capped at 1.5 with a smaller
+ *    pixel budget; posters load only once the section is near and use the 640px poster when the
+ *    card is drawn small; video textures update without per-frame mipmap rebuilds on phones.
  */
 
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Renderer, Program, Mesh, Triangle, Plane, Texture, RenderTarget } from 'ogl';
+import { gsap } from 'gsap';
+import { whenLoaderDone } from '@/lib/scroll';
 
 type BendPreset = 'liquid' | 'ribbon' | 'vortex' | 'arch';
 type CurlMode = 'twist' | 'rise' | 'fall';
@@ -28,6 +34,8 @@ type CardFit = 'natural' | 'portrait' | 'square' | 'landscape' | 'wide';
 
 export interface FlexCarouselItem {
   src: string;
+  /** smaller poster used when the card is drawn at <= ~700 device px wide */
+  srcSmall?: string;
   video?: string;
   alt?: string;
   title?: string;
@@ -106,6 +114,8 @@ interface Slot {
   video: HTMLVideoElement | null;
   videoReady: boolean;
   frameDirty: boolean;
+  requested: boolean;
+  loadImage: () => void;
   dispose: () => void;
 }
 
@@ -157,7 +167,8 @@ const BEND_PRESETS: Record<BendPreset, PresetValues> = {
 
 const FIT_ASPECT: Record<string, number> = { portrait: 0.75, square: 1, landscape: 4 / 3, wide: 1.6 };
 const TAPS = 12;
-const PIXEL_BUDGET = 4.5e6;
+const PIXEL_BUDGET = 2.4e6;
+const MAX_DPR = 1.5;
 const INTRO_DURATION: Record<string, number> = { rise: 2.1, bloom: 1.6, spin: 2.2, deal: 1.5, fade: 0.35 };
 
 const wrap = (value: number, size: number) => ((((value + size / 2) % size) + size) % size) - size / 2;
@@ -301,16 +312,6 @@ void main() {
 }
 `;
 
-export const supportsFlex = () => {
-  try {
-    const c = document.createElement('canvas');
-    const ok = !!c.getContext('webgl2');
-    return ok;
-  } catch {
-    return false;
-  }
-};
-
 const FlexCarousel = ({
   items,
   preset = 'liquid',
@@ -381,7 +382,7 @@ const FlexCarousel = ({
     const container = containerRef.current;
     if (!container) return undefined;
 
-    const renderer = new Renderer({ dpr: Math.min(window.devicePixelRatio || 1, 2), alpha: true, premultipliedAlpha: true, antialias: false, depth: false });
+    const renderer = new Renderer({ dpr: Math.min(window.devicePixelRatio || 1, MAX_DPR), alpha: true, premultipliedAlpha: true, antialias: false, depth: false });
     const gl = renderer.gl;
     if (!renderer.isWebgl2) {
       gl.getExtension('WEBGL_lose_context')?.loseContext();
@@ -442,7 +443,10 @@ const FlexCarousel = ({
     });
 
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    const anisotropy = renderer.getExtension('EXT_texture_filter_anisotropic') ? 8 : 0;
+    const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+    const anisotropy = renderer.getExtension('EXT_texture_filter_anisotropic') ? (coarse ? 2 : 8) : 0;
+    // posters wait until the section is close (they are ~0.5 MB at full size)
+    let near = false;
 
     let slots: Slot[] = [];
     let width = 1;
@@ -452,7 +456,7 @@ const FlexCarousel = ({
     let goal = 0;
     let mode = 'spring';
     let wheelAt = 0;
-    let raf = 0;
+    let raf = 0; // 1 while a frame is scheduled on the shared GSAP ticker
     let last = performance.now();
     let visible = false;
     let introGate = false;
@@ -539,6 +543,8 @@ const FlexCarousel = ({
         video: null,
         videoReady: false,
         frameDirty: false,
+        requested: false,
+        loadImage: () => {},
         dispose: () => {}
       };
       const image = new Image();
@@ -580,7 +586,18 @@ const FlexCarousel = ({
         dirty = true;
         start();
       };
-      image.src = item.src;
+      const wantSmall = () => {
+        const s = settingsRef.current;
+        const cardW = (s ? s.cardHeight : 0.46) * Math.max(1, container.clientHeight) * (FIT_ASPECT[s?.fit || 'wide'] || 1.6);
+        return !!item.srcSmall && cardW * renderer.dpr <= 700;
+      };
+      slot.loadImage = () => {
+        if (slot.requested) return;
+        slot.requested = true;
+        if (index === 0) introState.readyAt = performance.now();
+        image.src = wantSmall() ? item.srcSmall! : item.src;
+      };
+      if (near) slot.loadImage();
 
       let video: HTMLVideoElement | null = null;
       let rvfc = 0;
@@ -602,6 +619,11 @@ const FlexCarousel = ({
           if (!alive || !video) return;
           slot.videoReady = true;
           slot.image = [video.videoWidth || 1, video.videoHeight || 1];
+          if (coarse) {
+            // a mipmap rebuild for every decoded frame is the costliest part of a video upload
+            texture.generateMipmaps = false;
+            texture.minFilter = gl.LINEAR;
+          }
           texture.image = video;
           texture.needsUpdate = true;
           slot.loaded = true;
@@ -749,7 +771,7 @@ const FlexCarousel = ({
     const applyResize = () => {
       width = Math.max(1, container.clientWidth);
       height = Math.max(1, container.clientHeight);
-      renderer.dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(PIXEL_BUDGET / (width * height)));
+      renderer.dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR, Math.sqrt(PIXEL_BUDGET / (width * height)));
       renderer.setSize(width, height);
       target.setSize(Math.max(2, Math.round(width * renderer.dpr)), Math.max(2, Math.round(height * renderer.dpr)));
       lensUniforms.tScene.value = target.texture;
@@ -761,20 +783,17 @@ const FlexCarousel = ({
       start();
     };
 
-    const frame = (now: number) => {
-      raf = 0;
+    // Returns whether another frame is needed.
+    const frame = (now: number): boolean => {
       if (resizePending) {
         resizePending = false;
         applyResize();
       }
-      if (!alive) return;
+      if (!alive) return false;
       const s = settingsRef.current;
       const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
       last = now;
-      if (!s || !slots.length) {
-        if (visible) raf = requestAnimationFrame(frame);
-        return;
-      }
+      if (!s || !slots.length) return visible;
 
       const m = metrics(s);
       const n = slots.length;
@@ -1019,13 +1038,27 @@ const FlexCarousel = ({
         callbacksRef.current.onHover?.(nextIndex, hitInst ? toViewport(hitInst) : null);
       }
 
-      if (visible && (animating || waiting || dirty || pointer.down)) raf = requestAnimationFrame(frame);
+      return visible && (animating || waiting || dirty || pointer.down);
+    };
+
+    // One listener on the shared ticker while frames are needed; it detaches itself when idle.
+    // (Never re-added from inside its own tick, so a frame cannot run twice per tick.)
+    const onTick = () => {
+      if (!frame(performance.now())) {
+        gsap.ticker.remove(onTick);
+        raf = 0;
+      }
+    };
+    const schedule = () => {
+      if (raf) return;
+      raf = 1;
+      gsap.ticker.add(onTick);
     };
 
     const start = () => {
       if (raf || !visible || !alive) return;
       last = performance.now();
-      raf = requestAnimationFrame(frame);
+      schedule();
     };
 
     const localPoint = (e: PointerEvent) => {
@@ -1222,16 +1255,49 @@ const FlexCarousel = ({
 
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(container);
+    // Render (and decode video) only while the carousel is actually on screen.
     const intersectionObserver = new IntersectionObserver(
       ([entry]) => {
         visible = entry.isIntersecting;
         if (entry.intersectionRatio > 0.3) introGate = true;
+        if (visible) {
+          near = true;
+          slots.forEach((slot) => slot.loadImage());
+        }
         playVideos(visible);
         start();
       },
-      { threshold: [0, 0.3, 0.6], rootMargin: '200px 0px' }
+      { threshold: [0, 0.3, 0.6] }
     );
     intersectionObserver.observe(container);
+    // ...and not while the intro plays (decoding a dozen posters would cost it frames)
+    const nearObserver = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        nearObserver.disconnect();
+        offLoader = whenLoaderDone(() => {
+          near = true;
+          slots.forEach((slot) => slot.loadImage());
+          // Warm up: once the hero name has rolled in (~2.4s after the intro), draw one invisible
+          // frame in idle time, so the first real frame does not pay for shader/target setup
+          // while the section scrolls in.
+          const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+          const warm = () => {
+            if (!alive || visible) return;
+            dirty = true;
+            frame(performance.now());
+          };
+          warmTimer = window.setTimeout(() => {
+            if (w.requestIdleCallback) w.requestIdleCallback(warm, { timeout: 1500 });
+            else warm();
+          }, 2400);
+        });
+      },
+      { rootMargin: '900px 0px' }
+    );
+    let offLoader = () => {};
+    let warmTimer = 0;
+    nearObserver.observe(container);
 
     callbacksRef.current.onReady?.({
       setPaused: (p: boolean) => {
@@ -1253,9 +1319,13 @@ const FlexCarousel = ({
     return () => {
       alive = false;
       visible = false;
-      cancelAnimationFrame(raf);
+      gsap.ticker.remove(onTick);
+      raf = 0;
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
+      nearObserver.disconnect();
+      offLoader();
+      window.clearTimeout(warmTimer);
       container.removeEventListener('pointerdown', onPointerDown);
       container.removeEventListener('pointermove', onPointerMove);
       container.removeEventListener('pointerup', onPointerUp);

@@ -13,12 +13,19 @@
  *
  * Everything moves with CSS animations on SVG/HTML (no per-frame JS). They pause while the
  * section is off screen and are switched off under prefers-reduced-motion.
+ * Performance: the moving pulses live in their own SVG layer, so each animated frame repaints
+ * only them (not the static branches, logos and hub). The hub's fill is opaque, so it keeps the
+ * glass rim without running a backdrop filter. The script-name outlines (~30 KB) are fetched
+ * as a separate chunk when the section approaches and drawn only in the variant on screen.
  */
 
 import { useEffect, useRef, useState } from 'react';
+import type { HUB_NAME_PATHS as HubPaths } from '@/lib/hubName';
 import { stackGroups, type StackItem } from '@/lib/content';
 import LiquidGlass from './LiquidGlass';
-import { HUB_NAME_PATHS, HUB_NAME_VIEWBOX } from '@/lib/hubName';
+
+// keep in sync with lib/hubName.ts (inlined so the outlines themselves can load lazily)
+const HUB_NAME_VIEWBOX = '-3 -76.7 330.4 201.4';
 
 /**
  * Optional logo for the hub. Set it to an image path in /public (e.g. '/media/logo.svg') and the
@@ -113,24 +120,92 @@ const timing = (i: number) => {
   return { dur, delay: -((i * 1.37) % dur) };
 };
 
+
+// The network itself never changes, so it is built once; hover highlights are toggled on the
+// three elements of one tool (branch, pulse, logo) directly instead of re-rendering ~200 nodes.
+const NET_SVG = (
+  <>
+    <svg className="beamSvg" viewBox={`0 0 ${VW} ${VH}`} preserveAspectRatio="xMidYMid meet">
+      <g className="beamBase">
+        {NET.nodes.map((n) => (
+          <path key={n.id} d={n.d} data-i={n.i} style={{ ['--c' as string]: n.color }} />
+        ))}
+        {NET.trunks.map((t, k) => (
+          <path key={k} d={t.d} className="trunk" />
+        ))}
+      </g>
+    </svg>
+    <svg className="beamSvg beamSvgPulse" viewBox={`0 0 ${VW} ${VH}`} preserveAspectRatio="xMidYMid meet">
+      <defs>
+        {NET.nodes.map((n) => (
+          <linearGradient key={n.id} id={`bg-${n.id}`} gradientUnits="userSpaceOnUse" x1={f(n.x)} y1={f(n.y)} x2={HX} y2={HY}>
+            <stop offset="0" stopColor={n.color} />
+            <stop offset="0.75" stopColor={n.color} />
+            <stop offset="1" stopColor="#EDEBE6" />
+          </linearGradient>
+        ))}
+      </defs>
+      <g className="beamPulse">
+        {NET.nodes.map((n) => {
+          const t = timing(n.i);
+          const st = { stroke: `url(#bg-${n.id})`, animationDuration: `${t.dur}s`, animationDelay: `${t.delay}s` };
+          return (
+            <g key={n.id} data-i={n.i}>
+              <path d={n.d} pathLength={1} className="pGlow" style={st} />
+              <path d={n.d} pathLength={1} className="pCore" style={st} />
+            </g>
+          );
+        })}
+      </g>
+    </svg>
+  </>
+);
+
+const NET_NODES = NET.nodes.map((n) => (
+  <li key={n.id} className="bNode" data-i={n.i} style={{ left: `${(n.x / VW) * 100}%`, top: `${(n.y / VH) * 100}%`, ['--c' as string]: n.color }}>
+    <img src={n.icon} alt="" width={34} height={34} loading="lazy" decoding="async" draggable={false} />
+  </li>
+));
+
+const ORBIT_RINGS = RINGS.map((ring, r) => (
+  <div
+    key={r}
+    className={`oRing${ring.rev ? ' rev' : ''}`}
+    style={{ width: `${ring.r * 2}%`, height: `${ring.r * 2}%`, animationDuration: `${ring.dur}s` }}
+  >
+    {ring.items.map((it, k) => {
+      const a = ((k / ring.items.length) * 360 + r * 17) * (Math.PI / 180);
+      return (
+        <span
+          key={it.id}
+          className="oItem"
+          style={{ left: `${f(50 + 50 * Math.cos(a))}%`, top: `${f(50 + 50 * Math.sin(a))}%`, ['--c' as string]: it.color }}
+        >
+          <img src={it.icon} alt="" width={26} height={26} loading="lazy" decoding="async" style={{ animationDuration: `${ring.dur}s` }} />
+        </span>
+      );
+    })}
+  </div>
+));
+
 /** "Khubaib" over "Nazeer" in Sacramento outlines; each glyph traces its stroke, then fills. */
-function HubName() {
+function HubName({ paths }: { paths: typeof HubPaths | null }) {
   return (
     <svg className="hubName" viewBox={HUB_NAME_VIEWBOX} preserveAspectRatio="xMidYMid meet">
-      {HUB_NAME_PATHS.map((p, i) => (
+      {paths?.map((p, i) => (
         <path key={i} d={p.d} pathLength={1} style={{ ['--i' as string]: i }} />
       ))}
     </svg>
   );
 }
 
-function Hub({ small = false, logo = HUB_LOGO }: { small?: boolean; logo?: string | null }) {
+function Hub({ small = false, logo = HUB_LOGO, paths }: { small?: boolean; logo?: string | null; paths: typeof HubPaths | null }) {
   return (
     <div className={`stackHub${small ? ' isSmall' : ''}`}>
       <i className="hubRing" />
       <i className="hubRing r2" />
-      <LiquidGlass className="hubGlass">
-        {logo ? <img className="hubLogo" src={logo} alt="" decoding="async" draggable={false} /> : <HubName />}
+      <LiquidGlass className="hubGlass" refract={false}>
+        {logo ? <img className="hubLogo" src={logo} alt="" decoding="async" draggable={false} /> : <HubName paths={paths} />}
       </LiquidGlass>
     </div>
   );
@@ -139,6 +214,33 @@ function Hub({ small = false, logo = HUB_LOGO }: { small?: boolean; logo?: strin
 export default function Capabilities() {
   const sec = useRef<HTMLElement>(null);
   const [hot, setHot] = useState<number | null>(null);
+  // which variant is on screen (null until mounted), and the lazily loaded name outlines
+  const [wide, setWide] = useState<boolean | null>(null);
+  const [paths, setPaths] = useState<typeof HubPaths | null>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const on = () => setWide(mq.matches);
+    on();
+    mq.addEventListener('change', on);
+    const el = sec.current;
+    let near: IntersectionObserver | null = null;
+    if (el && !HUB_LOGO) {
+      near = new IntersectionObserver(
+        ([e]) => {
+          if (!e.isIntersecting) return;
+          near?.disconnect();
+          import('@/lib/hubName').then((m) => setPaths(m.HUB_NAME_PATHS));
+        },
+        { rootMargin: '1200px 0px' }
+      );
+      near.observe(el);
+    }
+    return () => {
+      mq.removeEventListener('change', on);
+      near?.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     const el = sec.current;
@@ -165,6 +267,32 @@ export default function Capabilities() {
     };
   }, []);
 
+  const net = useRef<HTMLDivElement>(null);
+  const setHotDom = (i: number | null) => {
+    const root = net.current;
+    if (!root) return;
+    root.querySelectorAll('.isHot').forEach((el) => el.classList.remove('isHot'));
+    if (i === null) delete root.dataset.hot;
+    else {
+      root.dataset.hot = '';
+      root.querySelectorAll(`[data-i="${i}"]`).forEach((el) => el.classList.add('isHot'));
+    }
+  };
+  const nodeOf = (t: EventTarget | null) => (t as Element | null)?.closest?.('.bNode') as HTMLElement | null;
+  const onNodeOver = (e: React.PointerEvent) => {
+    const li = nodeOf(e.target);
+    if (!li) return;
+    const i = Number(li.dataset.i);
+    setHotDom(i);
+    setHot(i);
+  };
+  const onNodeOut = (e: React.PointerEvent) => {
+    const from = nodeOf(e.target);
+    if (!from || nodeOf(e.relatedTarget) === from) return;
+    setHotDom(null);
+    setHot((h) => (h === Number(from.dataset.i) ? null : h));
+  };
+
   const hn = hot === null ? null : NET.nodes[hot];
 
   return (
@@ -182,50 +310,10 @@ export default function Capabilities() {
       </ul>
 
       {/* desktop: beam network */}
-      <div className="beamNet" aria-hidden="true" data-hot={hot === null ? undefined : ''}>
-        <svg className="beamSvg" viewBox={`0 0 ${VW} ${VH}`} preserveAspectRatio="xMidYMid meet">
-          <defs>
-            {NET.nodes.map((n) => (
-              <linearGradient key={n.id} id={`bg-${n.id}`} gradientUnits="userSpaceOnUse" x1={f(n.x)} y1={f(n.y)} x2={HX} y2={HY}>
-                <stop offset="0" stopColor={n.color} />
-                <stop offset="0.75" stopColor={n.color} />
-                <stop offset="1" stopColor="#EDEBE6" />
-              </linearGradient>
-            ))}
-          </defs>
-          <g className="beamBase">
-            {NET.nodes.map((n) => (
-              <path key={n.id} d={n.d} className={hot === n.i ? 'isHot' : undefined} style={{ ['--c' as string]: n.color }} />
-            ))}
-            {NET.trunks.map((t, k) => (
-              <path key={k} d={t.d} className="trunk" />
-            ))}
-          </g>
-          <g className="beamPulse">
-            {NET.nodes.map((n) => {
-              const t = timing(n.i);
-              const st = { stroke: `url(#bg-${n.id})`, animationDuration: `${t.dur}s`, animationDelay: `${t.delay}s` };
-              return (
-                <g key={n.id} className={hot === n.i ? 'isHot' : undefined}>
-                  <path d={n.d} pathLength={1} className="pGlow" style={st} />
-                  <path d={n.d} pathLength={1} className="pCore" style={st} />
-                </g>
-              );
-            })}
-          </g>
-        </svg>
-        <ul className="beamNodes">
-          {NET.nodes.map((n) => (
-            <li
-              key={n.id}
-              className={`bNode${hot === n.i ? ' isHot' : ''}`}
-              style={{ left: `${(n.x / VW) * 100}%`, top: `${(n.y / VH) * 100}%`, ['--c' as string]: n.color }}
-              onPointerEnter={() => setHot(n.i)}
-              onPointerLeave={() => setHot((h) => (h === n.i ? null : h))}
-            >
-              <img src={n.icon} alt="" width={34} height={34} loading="lazy" decoding="async" draggable={false} />
-            </li>
-          ))}
+      <div className="beamNet" aria-hidden="true" ref={net}>
+        {NET_SVG}
+        <ul className="beamNodes" onPointerOver={onNodeOver} onPointerOut={onNodeOut}>
+          {NET_NODES}
         </ul>
         <span
           className={`bName${hn ? ' isOn' : ''}`}
@@ -234,34 +322,15 @@ export default function Capabilities() {
           {hn?.name}
         </span>
         <div className="beamHub">
-          <Hub />
+          <Hub paths={wide === true ? paths : null} />
         </div>
       </div>
 
       {/* phones: orbiting circles */}
       <div className="orbit" aria-hidden="true">
-        {RINGS.map((ring, r) => (
-          <div
-            key={r}
-            className={`oRing${ring.rev ? ' rev' : ''}`}
-            style={{ width: `${ring.r * 2}%`, height: `${ring.r * 2}%`, animationDuration: `${ring.dur}s` }}
-          >
-            {ring.items.map((it, k) => {
-              const a = ((k / ring.items.length) * 360 + r * 17) * (Math.PI / 180);
-              return (
-                <span
-                  key={it.id}
-                  className="oItem"
-                  style={{ left: `${f(50 + 50 * Math.cos(a))}%`, top: `${f(50 + 50 * Math.sin(a))}%`, ['--c' as string]: it.color }}
-                >
-                  <img src={it.icon} alt="" width={26} height={26} loading="lazy" decoding="async" style={{ animationDuration: `${ring.dur}s` }} />
-                </span>
-              );
-            })}
-          </div>
-        ))}
+        {ORBIT_RINGS}
         <div className="orbitHub">
-          <Hub small />
+          <Hub small paths={wide === false ? paths : null} />
         </div>
       </div>
     </section>

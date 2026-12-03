@@ -534,6 +534,13 @@ html.cursorIn .cDot[data-state='text'] {
     radial-gradient(120% 140% at 20% 0%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 60%),
     linear-gradient(180deg, rgba(248, 246, 242, 0.7), rgba(236, 234, 230, 0.58));
 }
+/* touch screens: same milky frost with a smaller blur kernel (re-run on every scrolled frame) */
+@media (hover: none), (pointer: coarse) {
+  .pill.frost {
+    -webkit-backdrop-filter: blur(22px) saturate(150%) brightness(1.15);
+    backdrop-filter: blur(22px) saturate(150%) brightness(1.15);
+  }
+}
 @media (hover: hover) {
   .pill.frost:hover {
     transform: scale(1.025);
@@ -620,10 +627,6 @@ html.cursorIn .cDot[data-state='text'] {
 .navCta.pill {
   height: 44px;
 }
-.socialPill svg {
-  width: 17px;
-  height: 17px;
-}
 .pill.solid .icFill {
   fill: #0c0c0e;
 }
@@ -675,7 +678,6 @@ html.cursorIn .cDot[data-state='text'] {
 .rcIn {
   position: relative;
   display: inline-block;
-  will-change: transform;
 }
 .rcIn::before {
   content: attr(data-c);
@@ -861,7 +863,6 @@ html.loading .loaderRoot {
 }
 .wm > .w {
   display: inline-block;
-  will-change: transform;
 }
 .light {
   font-weight: 300;
@@ -1169,6 +1170,11 @@ html.popOpen .nav {
   width: 100%;
   height: 100%;
   overflow: visible;
+}
+/* the animated pulses repaint every frame: keep them on their own layer, apart from the static net */
+.beamSvgPulse {
+  pointer-events: none;
+  will-change: transform;
 }
 .beamBase path {
   fill: none;
@@ -1534,6 +1540,11 @@ html.popOpen .nav {
   will-change: transform, opacity, filter;
   cursor: pointer;
 }
+@media (hover: none), (pointer: coarse) {
+  .cc {
+    will-change: transform, opacity;
+  }
+}
 .cc img {
   display: block;
   width: 100%;
@@ -1635,10 +1646,6 @@ html.popOpen .nav {
   align-items: center;
   gap: 16px;
   flex-wrap: wrap;
-}
-.chint {
-  font-size: 13px;
-  color: var(--mute);
 }
 .cstatus {
   font-size: 14px;
@@ -2135,6 +2142,8 @@ html.cvOpen body {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

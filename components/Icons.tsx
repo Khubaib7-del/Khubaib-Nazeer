@@ -50,12 +50,6 @@ export const XIcon = () => (
   </svg>
 );
 
-export const ArrowUpRight = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" className="icStroke">
-    <path d="M7 17L17 7M8 7h9v9" />
-  </svg>
-);
-
 // Original brand-colour marks for the Connect row.
 export const GmailBrand = () => (
   <svg viewBox="52 42 88 66" aria-hidden="true" className="brandIc">

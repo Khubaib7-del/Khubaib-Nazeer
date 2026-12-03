@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { LINE_PATHS, LINE_VIEWBOX } from '@/lib/lineArt';
 import { LOADER_DONE, getLenis } from '@/lib/scroll';
 import { profile } from '@/lib/content';
@@ -76,8 +75,8 @@ export default function Loader() {
       html.classList.remove('loading');
       if (heroImg) heroImg.style.opacity = '1';
       getLenis()?.start();
+      // ScrollEffects builds its triggers on this event and runs the one ScrollTrigger.refresh()
       window.dispatchEvent(new Event(LOADER_DONE));
-      ScrollTrigger.refresh();
     };
 
     // One timeline for the whole intro, including the hero name. It waits for the fonts (preloaded,

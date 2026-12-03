@@ -13,6 +13,14 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
  *
  * Safari / Firefox / iOS browsers (no SVG backdrop-filter): a light blur glass with
  * the same generated rim, so the bar never renders broken or bare.
+ *
+ * Performance: refraction is reserved for fine-pointer screens >= 768px wide (laptops/desktops);
+ * phones and tablets get the frosted fallback, because every scrolled frame re-runs the
+ * backdrop filter and mid-range phone GPUs cannot keep 60fps with several of them on screen.
+ * Maps are computed at mount, PNG-encoded off the main thread (canvas.toBlob -> blob: URL,
+ * instead of a synchronous toDataURL) and applied in one batch; later size changes rebuild in idle time.
+ * The buttons' fractal-noise texture is rendered once to an image
+ * instead of an feTurbulence that would be re-synthesised on every filter run.
  */
 
 const IOR = 1.5;
@@ -47,13 +55,26 @@ const LUT = typeof window === 'undefined' ? null : bezelLut(0.9);
 
 type Maps = { w: number; h: number; disp: string; spec: string; scale: number };
 
+const toUrl = (c: HTMLCanvasElement) =>
+  new Promise<string>((res) => {
+    if (c.toBlob) c.toBlob((b) => res(b ? URL.createObjectURL(b) : c.toDataURL('image/png')), 'image/png');
+    else res(c.toDataURL('image/png'));
+  });
+
+/** run fn when the main thread is idle (each call is its own task, so frames can interleave) */
+export const idle = (fn: () => void) => {
+  const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
+  if (w.requestIdleCallback) w.requestIdleCallback(fn, { timeout: 1200 });
+  else window.setTimeout(fn, 60);
+};
+
 /**
  * `kind: 'nav'` is the bar's tuning (unchanged). `kind: 'button'` lenses harder (bigger scale,
  * wider fringe) and draws a brighter rim with a second inner hairline, so small controls read as
  * glass. Both encode the bezel weight in the blue channel of the displacement map (feDisplacementMap
  * only reads R/G), which the button filter uses to light the rim and keep the centre calm.
  */
-export function buildMaps(w: number, h: number, radius: number, kind: 'nav' | 'button' = 'nav'): Maps {
+export async function buildMaps(w: number, h: number, radius: number, kind: 'nav' | 'button' = 'nav', withDisp = true): Promise<Maps> {
   const btn = kind === 'button';
   const r = Math.min(radius, w / 2, h / 2);
   const bezel = Math.max(6, Math.min(r, h * (btn ? 0.38 : 0.44)));
@@ -92,6 +113,8 @@ export function buildMaps(w: number, h: number, radius: number, kind: 'nav' | 'b
   // displacement map at 1 css px per texel (what feDisplacementMap samples in user space)
   const W = Math.max(1, Math.round(w));
   const H = Math.max(1, Math.round(h));
+  let disp = '';
+  if (withDisp) {
   const c1 = document.createElement('canvas');
   c1.width = W;
   c1.height = H;
@@ -119,6 +142,8 @@ export function buildMaps(w: number, h: number, radius: number, kind: 'nav' | 'b
     }
   }
   x1.putImageData(img, 0, 0);
+  disp = await toUrl(c1);
+  }
 
   // specular rim, at device resolution so the hairline stays crisp
   const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -163,11 +188,13 @@ export function buildMaps(w: number, h: number, radius: number, kind: 'nav' | 'b
   }
   x2.putImageData(simg, 0, 0);
 
-  return { w: W, h: H, disp: c1.toDataURL('image/png'), spec: c2.toDataURL('image/png'), scale: Math.round(bezel * (btn ? 2.3 : 1.6)) };
+  return { w: W, h: H, disp, spec: await toUrl(c2), scale: Math.round(bezel * (btn ? 2.3 : 1.6)) };
 }
 
 export function supportsSvgBackdrop() {
   if (typeof window === 'undefined' || typeof CSS === 'undefined') return false;
+  // phones / tablets / touch-only screens: frosted fallback (see the performance note above)
+  if (!window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 768px)').matches) return false;
   if (!CSS.supports('backdrop-filter', 'url(#a)')) return false;
   const nav = navigator as Navigator & { userAgentData?: { brands?: { brand: string }[] } };
   const brands = nav.userAgentData?.brands;
@@ -180,9 +207,11 @@ export function supportsSvgBackdrop() {
 type Props = {
   className?: string;
   children: ReactNode;
+  /** false for glass with an opaque fill (nothing of the backdrop shows): rim only, no filter */
+  refract?: boolean;
 };
 
-export default function LiquidGlass({ className = '', children }: Props) {
+export default function LiquidGlass({ className = '', children, refract: allowRefract = true }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const rawId = useId();
   const fid = `lg${rawId.replace(/[^a-zA-Z0-9]/g, '')}`;
@@ -190,11 +219,14 @@ export default function LiquidGlass({ className = '', children }: Props) {
   const [maps, setMaps] = useState<Maps | null>(null);
 
   useEffect(() => {
-    setRefract(supportsSvgBackdrop());
+    const canRefract = allowRefract && supportsSvgBackdrop();
+    setRefract(canRefract);
     const el = ref.current;
     if (!el) return;
     let key = '';
     let timer = 0;
+    let alive = true;
+    const urls: string[] = [];
     const measure = () => {
       const rect = el.getBoundingClientRect();
       const w = Math.round(rect.width);
@@ -204,18 +236,27 @@ export default function LiquidGlass({ className = '', children }: Props) {
       const k = `${w}x${h}x${Math.min(r, h / 2)}`;
       if (k === key) return;
       key = k;
-      setMaps(buildMaps(w, h, r));
+      buildMaps(w, h, r, 'nav', canRefract).then((m) => {
+        if (!alive || k !== key) return;
+        urls.push(m.disp, m.spec);
+        setMaps(m);
+      });
     };
+    // first build runs at mount (hydration, before the intro's JS-driven motion starts); the PNG
+    // encode is async, so the bar picks the maps up a moment later
     measure();
     const ro = new ResizeObserver(() => {
       window.clearTimeout(timer);
-      timer = window.setTimeout(measure, 120);
+      timer = window.setTimeout(() => idle(measure), 120);
     });
     ro.observe(el);
     return () => {
+      alive = false;
       ro.disconnect();
       window.clearTimeout(timer);
+      urls.forEach((u) => u.startsWith('blob:') && URL.revokeObjectURL(u));
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // specular glare follows the pointer while it is over the glass (no work otherwise)
@@ -291,7 +332,7 @@ export default function LiquidGlass({ className = '', children }: Props) {
  *     dimmed in the flat centre, so the rim glows while text in the middle stays legible even over
  *     white certificates.
  */
-function filterMarkup(id: string, m: Maps) {
+function filterMarkup(id: string, m: Maps, noise: string | null) {
   const pass = (k: number, ch: string, out: string) =>
     `<feDisplacementMap in="src" in2="map" scale="${Math.round(m.scale * k)}" xChannelSelector="R" yChannelSelector="G" result="d${out}"/>` +
     `<feColorMatrix in="d${out}" type="matrix" values="${ch}" result="${out}"/>`;
@@ -299,8 +340,9 @@ function filterMarkup(id: string, m: Maps) {
     `<feFuncR type="linear" slope="${slope}" intercept="${icpt}"/><feFuncG type="linear" slope="${slope}" intercept="${icpt}"/><feFuncB type="linear" slope="${slope}" intercept="${icpt}"/>`;
   return (
     `<filter id="${id}" x="0" y="0" width="${m.w}" height="${m.h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">` +
-    `<feTurbulence type="fractalNoise" baseFrequency="0.035 0.05" numOctaves="2" seed="7" result="tx0"/>` +
-    `<feColorMatrix in="tx0" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0.9 0 0 0 -0.3" result="tx"/>` +
+    (noise
+      ? `<feImage href="${noise}" x="0" y="0" width="${m.w}" height="${m.h}" preserveAspectRatio="none" result="tx"/>`
+      : NOISE_PRIMITIVES) +
     `<feComposite in="tx" in2="SourceGraphic" operator="arithmetic" k1="0" k2="0.14" k3="1" k4="0" result="tex"/>` +
     `<feGaussianBlur in="tex" stdDeviation="0.5" result="src"/>` +
     `<feImage href="${m.disp}" x="0" y="0" width="${m.w}" height="${m.h}" preserveAspectRatio="none" result="map"/>` +
@@ -315,6 +357,34 @@ function filterMarkup(id: string, m: Maps) {
     `<feComposite in="lit" in2="rim" operator="in" result="edge"/>` +
     `<feComposite in="edge" in2="calm" operator="over"/></filter>`
   );
+}
+
+const NOISE_PRIMITIVES =
+  `<feTurbulence type="fractalNoise" baseFrequency="0.035 0.05" numOctaves="2" seed="7" result="tx0"/>` +
+  `<feColorMatrix in="tx0" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0.9 0 0 0 -0.3" result="tx"/>`;
+
+/** The buttons' faint texture, rendered once to a PNG at the button's size (same primitives). */
+function renderNoise(w: number, h: number) {
+  return new Promise<string | null>((res) => {
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">` +
+      `<filter id="n" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">${NOISE_PRIMITIVES}</filter>` +
+      `<rect width="${w}" height="${h}" filter="url(#n)"/></svg>`;
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        c.getContext('2d')!.drawImage(img, 0, 0);
+        toUrl(c).then(res);
+      } catch {
+        res(null);
+      }
+    };
+    img.onerror = () => res(null);
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  });
 }
 
 /**
@@ -334,9 +404,38 @@ export function GlassButtons() {
     defs.setAttribute('width', '0');
     defs.setAttribute('height', '0');
     document.body.appendChild(defs);
-    const cache = new Map<string, { id: string; spec: string }>();
+    // one entry per button size: its filter (built once) and the elements waiting on it
+    type Entry = { id: string; key: string; spec: string; ready: boolean; els: Set<HTMLElement> };
+    const cache = new Map<string, Entry>();
     const keys = new WeakMap<Element, string>();
     const seen = new WeakSet<Element>();
+    const urls: string[] = [];
+    let alive = true;
+    let n = 0;
+    // Maps are computed per size, but applied all at once: every filter added to the
+    // page and every backdrop-filter swap costs a style pass, so batching keeps it to one.
+    let pending = 0;
+    let markup = '';
+    const ready: Entry[] = [];
+    const flush = () => {
+      if (pending || !alive) return;
+      if (markup) defs.insertAdjacentHTML('beforeend', markup);
+      markup = '';
+      ready.splice(0).forEach((e) => {
+        e.ready = true;
+        e.els.forEach((x) => keys.get(x) === e.key && paint(x, e));
+      });
+    };
+
+    const paint = (el: HTMLElement, entry: Entry) => {
+      el.style.setProperty('--lg-spec', `url(${entry.spec})`);
+      if (refract) {
+        const bf = `url(#${entry.id})`;
+        el.style.backdropFilter = bf;
+        el.style.setProperty('-webkit-backdrop-filter', bf);
+        el.dataset.lg = 'refract';
+      } else el.dataset.lg = 'fallback';
+    };
 
     const apply = (el: HTMLElement) => {
       const w = el.offsetWidth;
@@ -345,22 +444,31 @@ export function GlassButtons() {
       const r = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || h / 2, w / 2, h / 2);
       const k = `${w}x${h}x${Math.round(r)}`;
       if (keys.get(el) === k) return;
+      const prev = keys.get(el);
+      if (prev) cache.get(prev)?.els.delete(el);
       keys.set(el, k);
       let entry = cache.get(k);
       if (!entry) {
-        const maps = buildMaps(w, h, r, 'button');
-        const id = `lgb${cache.size}`;
-        if (refract) defs.insertAdjacentHTML('beforeend', filterMarkup(id, maps));
-        entry = { id, spec: maps.spec };
-        cache.set(k, entry);
+        const e: Entry = { id: `lgb${n++}`, key: k, spec: '', ready: false, els: new Set() };
+        entry = e;
+        cache.set(k, e);
+        pending++;
+        // compute now (mount / hydration), encode async, apply in one batch in flush()
+        (async () => {
+          if (!alive) return;
+          const maps = await buildMaps(w, h, r, 'button', refract);
+          const noise = refract ? await renderNoise(maps.w, maps.h) : null;
+          if (!alive) return;
+          urls.push(maps.disp, maps.spec, noise || '');
+          if (refract) markup += filterMarkup(e.id, maps, noise);
+          e.spec = maps.spec;
+          ready.push(e);
+          pending--;
+          flush();
+        })();
       }
-      el.style.setProperty('--lg-spec', `url(${entry.spec})`);
-      if (refract) {
-        const bf = `url(#${entry.id})`;
-        el.style.backdropFilter = bf;
-        el.style.setProperty('-webkit-backdrop-filter', bf);
-        el.dataset.lg = 'refract';
-      } else el.dataset.lg = 'fallback';
+      entry.els.add(el);
+      if (entry.ready) paint(el, entry);
     };
 
     const ro = new ResizeObserver((entries) => entries.forEach((e) => apply(e.target as HTMLElement)));
@@ -394,10 +502,12 @@ export function GlassButtons() {
     if (hoverOk) document.addEventListener('pointermove', move, { passive: true });
 
     return () => {
+      alive = false;
       ro.disconnect();
       mo.disconnect();
       document.removeEventListener('pointermove', move);
       defs.remove();
+      urls.forEach((u) => u.startsWith('blob:') && URL.revokeObjectURL(u));
     };
   }, []);
   return null;

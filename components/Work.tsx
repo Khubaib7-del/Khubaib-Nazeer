@@ -3,14 +3,28 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { gsap } from 'gsap';
-import FlexCarousel, { supportsFlex, type FlexCarouselHandle, type HoverRect } from './FlexCarousel';
+import dynamic from 'next/dynamic';
+import type { FlexCarouselHandle, HoverRect } from './FlexCarousel';
 import { GlobeIcon, GitHubIcon, VideoIcon, CloseIcon } from './Icons';
 import { projects, workNote, type Project } from '@/lib/content';
 import { getLenis, onLenis, prefersReducedMotion } from '@/lib/scroll';
 
 type Mode = 'auto' | 'flex' | 'list';
 
-const items = projects.map((p) => ({ src: p.poster, video: p.loop, title: p.name, subtitle: p.oneLiner, alt: `${p.name} preview` }));
+// The WebGL carousel (and ogl) is its own chunk, fetched after first paint instead of with the intro.
+const FlexCarousel = dynamic(() => import('./FlexCarousel'), { ssr: false });
+
+const supportsFlex = () => {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    gl?.getExtension('WEBGL_lose_context')?.loseContext(); // probe only: release the context
+    return !!gl;
+  } catch {
+    return false;
+  }
+};
+
+const items = projects.map((p) => ({ src: p.poster, srcSmall: p.poster.replace('poster.webp', 'poster-640.webp'), video: p.loop, title: p.name, subtitle: p.oneLiner, alt: `${p.name} preview` }));
 
 function ProjectLinks({ p, onDemo, tabbable = true }: { p: Project; onDemo: (p: Project) => void; tabbable?: boolean }) {
   const t = tabbable ? undefined : -1;
@@ -64,14 +78,17 @@ export default function Work() {
     let inView = false;
     const io = new IntersectionObserver(([e]) => (inView = e.isIntersecting));
     if (sectionRef.current) io.observe(sectionRef.current);
+    let unsub: (() => void) | null = null;
     const off = onLenis((l) => {
-      l.on('scroll', (ev: { velocity: number }) => {
+      unsub?.();
+      unsub = l.on('scroll', (ev: { velocity: number }) => {
         if (inView && !popOpen.current) handle.current?.nudge(ev.velocity * 1.4);
       });
     });
     return () => {
       io.disconnect();
       off();
+      unsub?.();
     };
   }, [mode]);
 

@@ -23,16 +23,9 @@ const serif = localFont({
   ],
   variable: '--font-serif',
   display: 'swap',
-  preload: true
-});
-const mono = localFont({
-  src: '../fonts/jetbrains-mono.woff2',
-  weight: '400',
-  variable: '--font-mono',
-  display: 'swap',
+  // first used below the fold ("Selected work"), so it is not preloaded ahead of the intro
   preload: false
 });
-
 const title = 'Khubaib Nazeer — Portfolio';
 
 export const metadata: Metadata = {
@@ -140,7 +133,7 @@ const jsonLd = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${anton.variable} ${inter.variable} ${serif.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${anton.variable} ${inter.variable} ${serif.variable}`} suppressHydrationWarning>
       <head>
         <script
           // Runs before paint: enables the loader only when JS runs and motion is allowed.
