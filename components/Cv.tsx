@@ -9,6 +9,14 @@ import { CloseIcon } from './Icons';
 export const CV_PATH = '/cv/Khubaib_Nazeer_CV.pdf';
 const CV_FILE = 'Khubaib_Nazeer_CV.pdf';
 const OPEN_EVENT = 'kn:open-cv';
+/** Pages of the CV pre-rendered to images (perf/tools/cvpages.sh), shown in a natively scrolling
+ * panel: the browser's PDF plugin in a frame scrolled with lag inside the modal and showed nothing on
+ * phones. The PDF itself stays one tap away (Open PDF / Download). */
+const CV_PAGES = 1;
+const CV_PAGE_W = 1920;
+const CV_PAGE_H = 2716;
+/** fired with { open } when a modal opens / closes: the page pauses its own motion underneath */
+export const MODAL_EVENT = 'kn:modal';
 
 export const DocIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true" className="icStroke">
@@ -43,21 +51,15 @@ export function CvButton({ variant = 'pill' }: { variant?: 'pill' | 'icon' }) {
   );
 }
 
-/** One modal for the page: dark glass frame, embedded PDF, Download, Esc / backdrop / button to close. */
+/** One modal for the page: dark frame, the CV pages as images in a natively scrolling panel, Open PDF / Download, Esc / backdrop / button to close. */
 export function CvModal() {
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const [mounted, setMounted] = useState(false);
   const [shown, setShown] = useState(false);
-  const [embed, setEmbed] = useState(true);
 
   useEffect(() => {
     setMounted(true);
-    // Phones (and browsers without a built-in PDF viewer) cannot render a PDF in a frame:
-    // they get a clear open-in-new-tab / download panel instead of a blank box.
-    const nav = navigator as Navigator & { pdfViewerEnabled?: boolean };
-    const coarse = window.matchMedia('(pointer: coarse)').matches;
-    setEmbed(nav.pdfViewerEnabled !== false && !coarse);
     const onOpen = (e: Event) => {
       opener.current = ((e as CustomEvent).detail as HTMLElement) || (document.activeElement as HTMLElement);
       setShown(true);
@@ -72,7 +74,10 @@ export function CvModal() {
     if (!d.open) d.showModal();
     getLenis()?.stop();
     document.documentElement.classList.add('cvOpen');
+    window.dispatchEvent(new CustomEvent(MODAL_EVENT, { detail: { open: true } }));
+    const t = window.setTimeout(() => document.documentElement.classList.add('cvSettled'), 460);
     d.querySelector<HTMLElement>('.cvClose')?.focus();
+    return () => window.clearTimeout(t);
   }, [shown]);
 
   const close = useCallback(() => ref.current?.close(), []);
@@ -81,7 +86,7 @@ export function CvModal() {
   // escaping to the browser chrome from the last control).
   const onKeyDown = (e: React.KeyboardEvent<HTMLDialogElement>) => {
     if (e.key !== 'Tab') return;
-    const f = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('a[href], button, iframe')).filter((el) => !el.hasAttribute('disabled'));
+    const f = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('a[href], button, .cvDoc')).filter((el) => !el.hasAttribute('disabled'));
     if (!f.length) return;
     const first = f[0];
     const last = f[f.length - 1];
@@ -104,7 +109,8 @@ export function CvModal() {
       onKeyDown={onKeyDown}
       onClose={() => {
         setShown(false);
-        document.documentElement.classList.remove('cvOpen');
+        document.documentElement.classList.remove('cvOpen', 'cvSettled');
+        window.dispatchEvent(new CustomEvent(MODAL_EVENT, { detail: { open: false } }));
         if (!document.documentElement.classList.contains('popOpen')) getLenis()?.start();
         opener.current?.focus({ preventScroll: true });
       }}
@@ -126,19 +132,27 @@ export function CvModal() {
               </button>
             </div>
           </div>
-          {embed ? (
-            <div className="cvDoc">
-              <iframe src={`${CV_PATH}#view=FitH&toolbar=0&navpanes=0`} title="Khubaib Nazeer CV (PDF)" />
-            </div>
-          ) : (
-            <div className="cvFallback">
-              <DocIcon />
-              <p>{CV_FILE}</p>
-              <a className="pill lglass" data-glass href={CV_PATH} target="_blank" rel="noopener">
-                Open CV <span aria-hidden="true">↗</span>
+          <div className="cvDoc" tabIndex={0} aria-label="CV preview, scrollable">
+            {Array.from({ length: CV_PAGES }, (_, i) => (
+              <img
+                key={i}
+                className="cvPage"
+                src={`/cv/cv-page-${i + 1}-1000.webp`}
+                srcSet={`/cv/cv-page-${i + 1}-1000.webp 1000w, /cv/cv-page-${i + 1}-${CV_PAGE_W}.webp ${CV_PAGE_W}w`}
+                sizes="(max-width: 1040px) 92vw, 960px"
+                width={CV_PAGE_W}
+                height={CV_PAGE_H}
+                alt={CV_PAGES > 1 ? `CV of Khubaib Nazeer, page ${i + 1} of ${CV_PAGES}` : 'CV of Khubaib Nazeer'}
+                decoding="async"
+                draggable={false}
+              />
+            ))}
+            <p className="cvDocFoot">
+              <a className="pill small lglass" data-glass href={CV_PATH} target="_blank" rel="noopener">
+                Open PDF <span aria-hidden="true">↗</span>
               </a>
-            </div>
-          )}
+            </p>
+          </div>
         </div>
       )}
     </dialog>,

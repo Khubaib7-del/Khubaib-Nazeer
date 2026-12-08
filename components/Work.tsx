@@ -6,8 +6,9 @@ import { gsap } from 'gsap';
 import dynamic from 'next/dynamic';
 import type { FlexCarouselHandle, HoverRect } from './FlexCarousel';
 import { GlobeIcon, GitHubIcon, VideoIcon, CloseIcon } from './Icons';
+import { MODAL_EVENT } from './Cv';
 import { projects, workNote, type Project } from '@/lib/content';
-import { getLenis, onLenis, prefersReducedMotion } from '@/lib/scroll';
+import { afterIntro, getLenis, onLenis, prefersReducedMotion } from '@/lib/scroll';
 
 type Mode = 'auto' | 'flex' | 'list';
 
@@ -69,7 +70,20 @@ export default function Work() {
     // The bending WebGL carousel runs everywhere WebGL2 exists (phones included, with touch
     // drag, momentum and tap-to-preview); the flat snap row is only the no-WebGL fallback.
     setNarrow(window.matchMedia('(max-width: 760px)').matches);
-    setMode(supportsFlex() ? 'flex' : 'list');
+    // The WebGL probe, the carousel chunk and its shader / render-target setup wait until the intro
+    // has finished (and the main thread is idle), so none of it can make the intro hitch. The section
+    // keeps the carousel's layout ('auto' reserves the same space) so ScrollTrigger's measurements hold.
+    return afterIntro(() => setMode(supportsFlex() ? 'flex' : 'list'), 800);
+  }, []);
+
+  // The CV modal covers the page: the carousel stops drifting, drawing and playing its videos.
+  useEffect(() => {
+    const onModal = (e: Event) => {
+      const open = !!(e as CustomEvent<{ open: boolean }>).detail?.open;
+      if (!popOpen.current) handle.current?.setPaused(open);
+    };
+    window.addEventListener(MODAL_EVENT, onModal);
+    return () => window.removeEventListener(MODAL_EVENT, onModal);
   }, []);
 
   // Scroll drives the carousel a little: page velocity nudges the drift while the section is on screen.
@@ -268,7 +282,7 @@ export default function Work() {
         </ol>
       </div>
 
-      {mode === 'flex' && (
+      {mode !== 'list' && (
         <div className="workMeta" aria-hidden="true" data-fade>
           <div className="workMetaTitle" key={cur.slug}>
             {cur.name}

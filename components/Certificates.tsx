@@ -114,30 +114,64 @@ export default function Certificates() {
     const root = rootRef.current!;
     root.dataset.index = '0';
     softBlur.current = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const sec = root.closest('section') as HTMLElement;
+    const head = sec.querySelector('.secHead') as HTMLElement;
+    const meta = sec.querySelector('.cmeta') as HTMLElement;
+    const thumbs = sec.querySelector('.cthumbs') as HTMLElement;
+    let lastW = 0;
+    let lastH = 0;
     const fit = () => {
-      // HARD RULE: the centre certificate keeps the round-2 size: ~60vw on desktop (capped at 860px),
-      // ~88vw on phones, never taller than ~78% of the viewport.
+      // ONE VIEW: heading, the stack, the active certificate's explanation and the thumbnail row
+      // all fit in one viewport. Everything but the stack has a fixed height (the explanation
+      // reserves the tallest certificate's text, see .cmeta), so the centre certificate gets all the
+      // height that is left: as large as fits, up to 860px wide (~60vw), never below a readable floor.
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const byHeight = Math.max(220, vh * 0.78 * (900 / 695));
-      const cw = Math.round(vw < 700 ? Math.min(vw * 0.88, byHeight) : Math.min(860, vw * 0.6, byHeight));
+      // phones: ignore the address bar showing / hiding (a small height change), so the stack never
+      // re-sizes mid-scroll
+      if (vw === lastW && Math.abs(vh - lastH) < 140 && lastH && window.matchMedia('(pointer: coarse)').matches) return;
+      lastW = vw;
+      lastH = vh;
+      const phone = vw < 700;
+      const px = (el: Element, ...props: string[]) => {
+        const cs = getComputedStyle(el);
+        return props.reduce((a, k) => a + (parseFloat(cs.getPropertyValue(k)) || 0), 0);
+      };
+      const other =
+        px(sec, 'padding-top', 'padding-bottom') +
+        head.offsetHeight +
+        px(root, 'margin-top') +
+        meta.offsetHeight +
+        px(meta, 'margin-top') +
+        thumbs.offsetHeight +
+        px(thumbs, 'margin-top');
+      const pad = phone ? 16 : 24; // room for the card shadow inside the stack
+      const cardH = Math.max(phone ? 190 : 250, vh - other - pad);
+      const ratio = 900 / 695; // the tallest certificate's proportions
+      const cw = Math.round(phone ? Math.min(vw * 0.88, cardH * ratio) : Math.min(860, vw * 0.6, cardH * ratio));
       // what each side card shows past the one in front of it
-      const side = Math.max(0, (vw - cw) / 2 - (vw < 700 ? 4 : 28));
-      const p1 = Math.max(vw < 700 ? 16 : 40, side * 0.54);
-      const p2 = Math.max(vw < 700 ? 10 : 28, side * 0.46);
+      const side = Math.max(0, (vw - cw) / 2 - (phone ? 4 : 28));
+      const p1 = Math.max(phone ? 16 : 40, side * 0.54);
+      const p2 = Math.max(phone ? 10 : 28, side * 0.46);
       const x1 = cw / 2 + p1 - (SCALE[1] * cw) / 2;
       const x2 = cw / 2 + p1 + p2 - (SCALE[2] * cw) / 2;
       geo.current = { cw, x1, x2 };
       root.style.setProperty('--cw', `${cw}px`);
-      root.style.height = `${Math.round((cw * 695) / 900) + (vw < 700 ? 28 : 56)}px`;
+      root.style.height = `${Math.round(cw / ratio) + pad}px`;
       layout(pos.current);
     };
     cardRefs.current.forEach((el) => {
       const im = el?.querySelector('img');
       if (el && im?.complete && im.naturalWidth) el.style.aspectRatio = `${im.naturalWidth} / ${im.naturalHeight}`;
     });
-    const ro = new ResizeObserver(fit);
-    ro.observe(root);
+    // re-fit when the viewport changes or the explanation's reserved height does (fonts, wrapping);
+    // never from the stack itself, whose height fit() sets
+    const ro = new ResizeObserver(() => {
+      lastH = 0;
+      fit();
+    });
+    ro.observe(meta);
+    ro.observe(head);
     window.addEventListener('resize', fit);
     fit();
 
@@ -216,8 +250,6 @@ export default function Certificates() {
     go(to);
   };
 
-  const c = certificates[active];
-
   return (
     <section id="certifications" className="section certs" aria-labelledby="certs-title">
       <div className="secHead">
@@ -267,25 +299,29 @@ export default function Certificates() {
         ))}
       </div>
 
-      {/* the presented certificate, explained */}
-      <div className="cmeta" aria-live="polite">
-        <div className="cmetaIn" key={active}>
-          <h3>{c.title}</h3>
-          <p className="cmetaBy">
-            {c.issuer}
-            {c.date ? <> · <time dateTime={c.isoDate}>{c.date}</time></> : null}
-          </p>
-          <p className="cmetaSum">{c.summary}</p>
-          {c.verifyUrl ? (
-            <a className="cmetaLink" href={c.verifyUrl} target="_blank" rel="noopener" aria-label={`Verify ${c.title}`}>
-              Verify <span aria-hidden="true">↗</span>
-            </a>
-          ) : (
-            <a className="cmetaLink" href={c.image} target="_blank" rel="noopener" aria-label={`View the ${c.title} certificate`}>
-              View certificate <span aria-hidden="true">↗</span>
-            </a>
-          )}
-        </div>
+      {/* the presented certificate, explained. Every certificate's text sits in the same grid cell
+          (only the active one visible), so the block always reserves the tallest one's height and
+          nothing below it moves when the certificate changes. */}
+      <div className="cmeta">
+        {certificates.map((cert, i) => (
+          <div className={`cmetaIn${i === active ? ' on' : ''}`} key={cert.title} aria-hidden={i !== active} aria-live={i === active ? 'polite' : undefined}>
+            <h3>{cert.title}</h3>
+            <p className="cmetaBy">
+              {cert.issuer}
+              {cert.date ? <> · <time dateTime={cert.isoDate}>{cert.date}</time></> : null}
+            </p>
+            <p className="cmetaSum">{cert.summary}</p>
+            {cert.verifyUrl ? (
+              <a className="pill small lglass cmetaLink" data-glass href={cert.verifyUrl} target="_blank" rel="noopener" aria-label={`Verify ${cert.title}`} tabIndex={i === active ? undefined : -1}>
+                Verify <span aria-hidden="true">↗</span>
+              </a>
+            ) : (
+              <a className="pill small lglass cmetaLink" data-glass href={cert.image} target="_blank" rel="noopener" aria-label={`View the ${cert.title} certificate`} tabIndex={i === active ? undefined : -1}>
+                View certificate <span aria-hidden="true">↗</span>
+              </a>
+            )}
+          </div>
+        ))}
       </div>
 
       <div className="cthumbs">

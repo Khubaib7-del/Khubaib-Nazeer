@@ -1,21 +1,26 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { gsap } from 'gsap';
 
 /*
- * Desktop cursor: a tailless, rounded black arrow with a neon outline (the "agent" pointer).
- * It follows the mouse exactly, swells over links and buttons, and shows a small tag beside
- * the tip over elements with data-cursor (e.g. "View", "Drag").
- * Only for fine pointers with motion allowed; the native cursor is hidden only while it runs,
- * and text fields keep their native caret.
+ * Desktop cursor: a tailless arrow with rounded corners, dark fill and a soft neutral outline.
+ *
+ * Latency: the arrow is positioned straight from the pointer events (translate3d on its own
+ * compositor layer, written in the event handler, no easing, no tween, no per-frame loop), so it
+ * moves in the same frame as the pointer. Hover and press only toggle a data attribute; the
+ * arrow's scale is a 140ms transform transition on an inner element. No filters are animated and
+ * nothing reads layout. The tag over data-cursor elements ("View", "Drag") rides with the arrow.
+ *
+ * Only for fine pointers with motion allowed. The native cursor is hidden only while the custom one
+ * shows (html.cursorIn); it comes back over text fields, inside modal dialogs (top layer), when the
+ * pointer leaves the window and for touch / pen input.
  */
 const INTERACTIVE = 'a, button, [role="button"], [role="option"], summary, label, select';
 const TEXT = 'input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]), textarea, [contenteditable="true"]';
+const ARROW = 'M5.45 3.70 L18.74 8.87 Q20.60 9.60 18.71 10.25 L13.91 11.88 Q12.40 12.40 11.88 13.91 L10.25 18.71 Q9.60 20.60 8.94 18.71 L4.13 4.98 Q3.40 2.90 5.45 3.70 Z';
 
 export default function Cursor() {
-  const dot = useRef<HTMLDivElement>(null);
-  const ring = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const label = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -23,33 +28,26 @@ export default function Cursor() {
     const rm = window.matchMedia('(prefers-reduced-motion: reduce)');
     if (!mq.matches || rm.matches) return;
     const html = document.documentElement;
-    const d = dot.current!;
-    const r = ring.current!;
+    const el = root.current!;
     const lab = label.current!;
     html.classList.add('hasCursor');
-
-    const dx = gsap.quickTo(d, 'x', { duration: 0.05, ease: 'power3.out' });
-    const dy = gsap.quickTo(d, 'y', { duration: 0.05, ease: 'power3.out' });
-    const rx = gsap.quickTo(r, 'x', { duration: 0.18, ease: 'power3.out' });
-    const ry = gsap.quickTo(r, 'y', { duration: 0.18, ease: 'power3.out' });
 
     let shown = false;
     let state = '';
     let text = '';
+    let last: Element | null = null;
     const setState = (next: string, nextText = '') => {
       if (next === state && nextText === text) return;
       state = next;
       text = nextText;
-      r.dataset.state = next;
-      d.dataset.state = next;
+      el.dataset.state = next;
       if (nextText) lab.textContent = nextText;
     };
-
     const resolve = (target: Element | null) => {
       if (!target) return setState('');
       const labelled = target.closest<HTMLElement>('[data-cursor]');
       if (labelled) {
-        // The carousel shows "View" while a card is under the pointer, "Drag" elsewhere.
+        // the project carousel shows "View" while a card is under the pointer, "Drag" elsewhere
         const t = labelled.dataset.cursorHover && labelled.hasAttribute('data-hover') ? labelled.dataset.cursorHover : labelled.dataset.cursor || '';
         return setState('label', t);
       }
@@ -58,55 +56,51 @@ export default function Cursor() {
       setState('');
     };
 
-    let last: Element | null = null;
-    let lx = -100;
-    let ly = -100;
+    const show = (on: boolean) => {
+      if (on === shown) return;
+      shown = on;
+      html.classList.toggle('cursorIn', on);
+    };
     const onMove = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return;
-      lx = e.clientX;
-      ly = e.clientY;
-      if (!shown) {
-        shown = true;
-        gsap.set([d, r], { x: lx, y: ly });
-        html.classList.add('cursorIn');
+      if (e.pointerType !== 'mouse') {
+        show(false);
+        return;
       }
-      dx(lx);
-      dy(ly);
-      rx(lx);
-      ry(ly);
-      last = e.target as Element;
-      resolve(last);
+      el.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+      show(true);
+      // only re-check the hover state when the element under the pointer changes
+      if (e.target !== last) {
+        last = e.target as Element;
+        resolve(last);
+      }
     };
-    // The carousel toggles data-hover without a pointer event; re-check while hovering it.
-    const tick = () => {
-      if (shown && last && (last as HTMLElement).closest?.('[data-cursor-hover]')) resolve(last);
-    };
-    gsap.ticker.add(tick);
-    const onLeave = () => {
-      shown = false;
-      html.classList.remove('cursorIn');
-    };
-    const onDown = () => d.classList.add('down');
-    const onUp = () => d.classList.remove('down');
+    // the carousel toggles data-hover without a pointer event crossing an element boundary
+    const mo = new MutationObserver(() => last && resolve(last));
+    mo.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-hover'] });
+    const onLeave = () => show(false);
+    const onDown = (e: PointerEvent) => e.pointerType === 'mouse' && (el.dataset.down = '');
+    const onUp = () => delete el.dataset.down;
 
     window.addEventListener('pointermove', onMove, { passive: true });
-    document.addEventListener('mouseleave', onLeave);
-    window.addEventListener('pointerdown', onDown);
-    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointerdown', onDown, { passive: true });
+    window.addEventListener('pointerup', onUp, { passive: true });
+    window.addEventListener('pointercancel', onUp, { passive: true });
+    document.documentElement.addEventListener('pointerleave', onLeave);
+    window.addEventListener('blur', onLeave);
     const onMq = () => {
-      if (!mq.matches || rm.matches) {
-        html.classList.remove('hasCursor', 'cursorIn');
-      }
+      if (!mq.matches || rm.matches) html.classList.remove('hasCursor', 'cursorIn');
     };
     mq.addEventListener('change', onMq);
     rm.addEventListener('change', onMq);
 
     return () => {
-      gsap.ticker.remove(tick);
+      mo.disconnect();
       window.removeEventListener('pointermove', onMove);
-      document.removeEventListener('mouseleave', onLeave);
       window.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      document.documentElement.removeEventListener('pointerleave', onLeave);
+      window.removeEventListener('blur', onLeave);
       mq.removeEventListener('change', onMq);
       rm.removeEventListener('change', onMq);
       html.classList.remove('hasCursor', 'cursorIn');
@@ -114,15 +108,13 @@ export default function Cursor() {
   }, []);
 
   return (
-    <div className="cursor" aria-hidden="true">
-      <div className="cRing" ref={ring}>
-        <span className="cLabel" ref={label} />
-      </div>
-      <div className="cDot" ref={dot}>
+    <div className="cursor" ref={root} aria-hidden="true">
+      <div className="cScale">
         <svg className="cArrow" viewBox="0 0 24 24" width="26" height="26">
-          <path d="M3.4 2.9 L20.6 9.6 L12.4 12.4 L9.6 20.6 Z" />
+          <path d={ARROW} />
         </svg>
       </div>
+      <span className="cLabel" ref={label} />
     </div>
   );
 }

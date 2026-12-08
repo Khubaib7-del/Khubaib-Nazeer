@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { afterIntro } from '@/lib/scroll';
 
 /*
  * Liquid Glass (after Apple's iOS 26 material).
@@ -68,127 +69,184 @@ export const idle = (fn: () => void) => {
   else window.setTimeout(fn, 60);
 };
 
+type Pixels = { W: number; H: number; disp: Uint8ClampedArray | null; SW: number; SH: number; spec: Uint8ClampedArray; scale: number };
+
 /**
- * `kind: 'nav'` is the bar's tuning (unchanged). `kind: 'button'` lenses harder (bigger scale,
- * wider fringe) and draws a brighter rim with a second inner hairline, so small controls read as
- * glass. Both encode the bezel weight in the blue channel of the displacement map (feDisplacementMap
- * only reads R/G), which the button filter uses to light the rim and keep the centre calm.
+ * Pure pixel work for one glass size (no DOM, no outer references): it is stringified into the map
+ * worker below, and only runs on the main thread where workers / OffscreenCanvas are missing.
+ *
+ * `btn: false` is the bar's tuning (unchanged). `btn: true` lenses harder (bigger scale, wider
+ * fringe) and draws a brighter rim with a second inner hairline, so small controls read as glass.
+ * Both encode the bezel weight in the blue channel of the displacement map (feDisplacementMap only
+ * reads R/G), which the button filter uses to light the rim and keep the centre calm.
  */
-export async function buildMaps(w: number, h: number, radius: number, kind: 'nav' | 'button' = 'nav', withDisp = true): Promise<Maps> {
-  const btn = kind === 'button';
+function computeMapPixels(w: number, h: number, radius: number, btn: boolean, withDisp: boolean, dpr: number, lut: Float32Array): Pixels {
+  const N = lut.length;
   const r = Math.min(radius, w / 2, h / 2);
   const bezel = Math.max(6, Math.min(r, h * (btn ? 0.38 : 0.44)));
-  const lut = LUT ?? bezelLut(0.9);
   const cx = w / 2;
   const cy = h / 2;
   const hx = w / 2 - r;
   const hy = h / 2 - r;
-
-  // shared geometry: signed distance inward from the border and the outward normal
+  let gnx = 0;
+  let gny = 0;
+  // signed distance inward from the border, and the outward normal (in gnx / gny)
   const geo = (px: number, py: number) => {
     const ax = px - cx;
     const ay = py - cy;
     const qx = Math.abs(ax) - hx;
     const qy = Math.abs(ay) - hy;
-    let nx: number;
-    let ny: number;
     let dist: number;
     if (qx > 0 && qy > 0) {
       const l = Math.hypot(qx, qy) || 1;
-      nx = qx / l;
-      ny = qy / l;
+      gnx = qx / l;
+      gny = qy / l;
       dist = r - l;
     } else if (qx > qy) {
-      nx = 1;
-      ny = 0;
+      gnx = 1;
+      gny = 0;
       dist = r - qx;
     } else {
-      nx = 0;
-      ny = 1;
+      gnx = 0;
+      gny = 1;
       dist = r - qy;
     }
-    return { nx: nx * Math.sign(ax || 1), ny: ny * Math.sign(ay || 1), dist };
+    gnx *= ax < 0 ? -1 : 1;
+    gny *= ay < 0 ? -1 : 1;
+    return dist;
   };
-
   // displacement map at 1 css px per texel (what feDisplacementMap samples in user space)
   const W = Math.max(1, Math.round(w));
   const H = Math.max(1, Math.round(h));
-  let disp = '';
+  let disp: Uint8ClampedArray | null = null;
   if (withDisp) {
-  const c1 = document.createElement('canvas');
-  c1.width = W;
-  c1.height = H;
-  const x1 = c1.getContext('2d')!;
-  const img = x1.createImageData(W, H);
-  const d = img.data;
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      const i = (y * W + x) * 4;
-      const g = geo(x + 0.5, y + 0.5);
-      let vx = 0;
-      let vy = 0;
-      let rimW = 0;
-      if (g.dist >= 0 && g.dist < bezel) {
-        rimW = Math.pow(1 - g.dist / bezel, 1.6);
-        const m = lut[Math.min(SAMPLES - 1, Math.round((g.dist / bezel) * (SAMPLES - 1)))];
-        // convex glass bends rays inward: sample the backdrop from further inside
-        vx = -g.nx * m;
-        vy = -g.ny * m;
+    disp = new Uint8ClampedArray(W * H * 4);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 4;
+        const dist = geo(x + 0.5, y + 0.5);
+        let vx = 0;
+        let vy = 0;
+        let rimW = 0;
+        if (dist >= 0 && dist < bezel) {
+          rimW = Math.pow(1 - dist / bezel, 1.6);
+          const m = lut[Math.min(N - 1, Math.round((dist / bezel) * (N - 1)))];
+          // convex glass bends rays inward: sample the backdrop from further inside
+          vx = -gnx * m;
+          vy = -gny * m;
+        }
+        disp[i] = 128 + vx * 127;
+        disp[i + 1] = 128 + vy * 127;
+        disp[i + 2] = Math.round(rimW * 255);
+        disp[i + 3] = 255;
       }
-      d[i] = 128 + vx * 127;
-      d[i + 1] = 128 + vy * 127;
-      d[i + 2] = Math.round(rimW * 255);
-      d[i + 3] = 255;
     }
   }
-  x1.putImageData(img, 0, 0);
-  disp = await toUrl(c1);
-  }
-
-  // specular rim, at device resolution so the hairline stays crisp
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  // specular rim, at device resolution so the hairline stays crisp; light from the top-left
   const SW = Math.round(w * dpr);
   const SH = Math.round(h * dpr);
-  const c2 = document.createElement('canvas');
-  c2.width = SW;
-  c2.height = SH;
-  const x2 = c2.getContext('2d')!;
-  const simg = x2.createImageData(SW, SH);
-  const s = simg.data;
-  // light from the top-left
+  const spec = new Uint8ClampedArray(SW * SH * 4);
   const lx = -0.62;
   const ly = -0.78;
   for (let y = 0; y < SH; y++) {
     for (let x = 0; x < SW; x++) {
-      const g = geo((x + 0.5) / dpr, (y + 0.5) / dpr);
-      if (g.dist < 0) continue;
-      const dot = g.nx * lx + g.ny * ly;
+      const dist = geo((x + 0.5) / dpr, (y + 0.5) / dpr);
+      if (dist < 0) continue;
+      const dot = gnx * lx + gny * ly;
       const facing = dot > 0 ? dot : -dot * (btn ? 0.62 : 0.5); // opposite rim catches a weaker bounce
-      const t = g.dist / bezel;
+      const t = dist / bezel;
       let a: number;
       if (btn) {
         // bright outer hairline, a fainter inner stroke just inside it, and a glow down the bezel
-        const rim = Math.max(0, 1 - g.dist / 1.3);
-        const inner = Math.max(0, 1 - Math.abs(g.dist - 2.6) / 0.9);
+        const rim = Math.max(0, 1 - dist / 1.3);
+        const inner = Math.max(0, 1 - Math.abs(dist - 2.6) / 0.9);
         const glow = t < 1 ? Math.pow(1 - t, 2.2) * 0.42 : 0;
         a = Math.min(1, rim * (0.42 + 0.58 * facing * facing) + inner * 0.34 * facing + glow * facing);
       } else {
-        // thin bright hairline on the very edge
-        const rim = Math.max(0, 1 - g.dist / 1.6);
-        // soft glow riding the inside of the bezel where the curvature is steep
+        // thin bright hairline on the very edge, and a soft glow inside the bezel where it is steep
+        const rim = Math.max(0, 1 - dist / 1.6);
         const glow = t < 1 ? Math.pow(1 - t, 3) * 0.32 : 0;
-        a = Math.min(1, (rim * (0.28 + 0.72 * facing * facing) + glow * facing) * 1.0);
+        a = Math.min(1, rim * (0.28 + 0.72 * facing * facing) + glow * facing);
       }
       const i = (y * SW + x) * 4;
-      s[i] = 255;
-      s[i + 1] = 255;
-      s[i + 2] = 255;
-      s[i + 3] = Math.round(a * 255);
+      spec[i] = 255;
+      spec[i + 1] = 255;
+      spec[i + 2] = 255;
+      spec[i + 3] = Math.round(a * 255);
     }
   }
-  x2.putImageData(simg, 0, 0);
+  return { W, H, disp, SW, SH, spec, scale: Math.round(bezel * (btn ? 2.3 : 1.6)) };
+}
 
-  return { w: W, h: H, disp, spec: await toUrl(c2), scale: Math.round(bezel * (btn ? 2.3 : 1.6)) };
+/*
+ * The map worker: all pixel loops and PNG encodes run off the main thread (they used to cost the
+ * intro ~1s of main-thread time on a mid-range laptop and made the loader's rule and line drawing
+ * hitch). One shared worker for the page, created on first use.
+ */
+type Job = { resolve: (m: Maps) => void; reject: (e: unknown) => void };
+let worker: Worker | null | undefined;
+let jobId = 0;
+const jobs = new Map<number, Job>();
+
+function getWorker() {
+  if (worker !== undefined) return worker;
+  worker = null;
+  try {
+    if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || !('convertToBlob' in OffscreenCanvas.prototype)) return null;
+    const src =
+      `const compute = ${computeMapPixels.toString()};\n` +
+      `const enc = (px, w, h) => { const c = new OffscreenCanvas(w, h); c.getContext('2d').putImageData(new ImageData(px, w, h), 0, 0); return c.convertToBlob({ type: 'image/png' }); };\n` +
+      `self.onmessage = async (e) => { const { id, a } = e.data; try { const p = compute(a[0], a[1], a[2], a[3], a[4], a[5], a[6]);` +
+      ` const disp = p.disp ? await enc(p.disp, p.W, p.H) : null; const spec = await enc(p.spec, p.SW, p.SH);` +
+      ` self.postMessage({ id, w: p.W, h: p.H, scale: p.scale, disp, spec }); } catch (err) { self.postMessage({ id, err: String(err) }); } };`;
+    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+    const wk = new Worker(url);
+    wk.onmessage = (e: MessageEvent) => {
+      const d = e.data as { id: number; err?: string; w: number; h: number; scale: number; disp: Blob | null; spec: Blob };
+      const job = jobs.get(d.id);
+      if (!job) return;
+      jobs.delete(d.id);
+      if (d.err) job.reject(new Error(d.err));
+      else job.resolve({ w: d.w, h: d.h, scale: d.scale, disp: d.disp ? URL.createObjectURL(d.disp) : '', spec: URL.createObjectURL(d.spec) });
+    };
+    wk.onerror = () => {
+      // e.g. a CSP without blob: workers: finish the queued jobs on the main thread instead
+      worker = null;
+      jobs.forEach((j, id) => {
+        jobs.delete(id);
+        j.reject(new Error('worker failed'));
+      });
+    };
+    worker = wk;
+  } catch {
+    worker = null;
+  }
+  return worker;
+}
+
+const toImg = (px: Uint8ClampedArray, w: number, h: number) => {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  c.getContext('2d')!.putImageData(new ImageData(px as Uint8ClampedArray<ArrayBuffer>, w, h), 0, 0);
+  return toUrl(c);
+};
+
+async function buildMapsHere(w: number, h: number, radius: number, btn: boolean, withDisp: boolean, dpr: number): Promise<Maps> {
+  const p = computeMapPixels(w, h, radius, btn, withDisp, dpr, LUT ?? bezelLut(0.9));
+  return { w: p.W, h: p.H, scale: p.scale, disp: p.disp ? await toImg(p.disp, p.W, p.H) : '', spec: await toImg(p.spec, p.SW, p.SH) };
+}
+
+export function buildMaps(w: number, h: number, radius: number, kind: 'nav' | 'button' = 'nav', withDisp = true): Promise<Maps> {
+  const btn = kind === 'button';
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const wk = getWorker();
+  if (!wk) return buildMapsHere(w, h, radius, btn, withDisp, dpr);
+  const id = ++jobId;
+  return new Promise<Maps>((resolve, reject) => {
+    jobs.set(id, { resolve, reject });
+    wk.postMessage({ id, a: [w, h, radius, btn, withDisp, dpr, LUT ?? bezelLut(0.9)] });
+  }).catch(() => buildMapsHere(w, h, radius, btn, withDisp, dpr));
 }
 
 export function supportsSvgBackdrop() {
@@ -239,11 +297,14 @@ export default function LiquidGlass({ className = '', children, refract: allowRe
       buildMaps(w, h, r, 'nav', canRefract).then((m) => {
         if (!alive || k !== key) return;
         urls.push(m.disp, m.spec);
-        setMaps(m);
+        // swapping in a backdrop filter costs a style pass and a filter raster: never mid-intro
+        offApply();
+        offApply = afterIntro(() => alive && setMaps(m), 400);
       });
     };
-    // first build runs at mount (hydration, before the intro's JS-driven motion starts); the PNG
-    // encode is async, so the bar picks the maps up a moment later
+    let offApply = () => {};
+    // the maps are computed in the worker straight away (off the main thread) and applied once the
+    // intro has finished
     measure();
     const ro = new ResizeObserver(() => {
       window.clearTimeout(timer);
@@ -252,6 +313,7 @@ export default function LiquidGlass({ className = '', children, refract: allowRe
     ro.observe(el);
     return () => {
       alive = false;
+      offApply();
       ro.disconnect();
       window.clearTimeout(timer);
       urls.forEach((u) => u.startsWith('blob:') && URL.revokeObjectURL(u));
@@ -341,7 +403,7 @@ function filterMarkup(id: string, m: Maps, noise: string | null) {
   return (
     `<filter id="${id}" x="0" y="0" width="${m.w}" height="${m.h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">` +
     (noise
-      ? `<feImage href="${noise}" x="0" y="0" width="${m.w}" height="${m.h}" preserveAspectRatio="none" result="tx"/>`
+      ? `<feImage href="${noise}" x="0" y="0" width="${NOISE_W}" height="${NOISE_H}" preserveAspectRatio="none" result="tx"/>`
       : NOISE_PRIMITIVES) +
     `<feComposite in="tx" in2="SourceGraphic" operator="arithmetic" k1="0" k2="0.14" k3="1" k4="0" result="tex"/>` +
     `<feGaussianBlur in="tex" stdDeviation="0.5" result="src"/>` +
@@ -363,29 +425,20 @@ const NOISE_PRIMITIVES =
   `<feTurbulence type="fractalNoise" baseFrequency="0.035 0.05" numOctaves="2" seed="7" result="tx0"/>` +
   `<feColorMatrix in="tx0" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0.9 0 0 0 -0.3" result="tx"/>`;
 
-/** The buttons' faint texture, rendered once to a PNG at the button's size (same primitives). */
-function renderNoise(w: number, h: number) {
-  return new Promise<string | null>((res) => {
-    const svg =
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">` +
-      `<filter id="n" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">${NOISE_PRIMITIVES}</filter>` +
-      `<rect width="${w}" height="${h}" filter="url(#n)"/></svg>`;
-    const img = new Image();
-    img.onload = () => {
-      try {
-        const c = document.createElement('canvas');
-        c.width = w;
-        c.height = h;
-        c.getContext('2d')!.drawImage(img, 0, 0);
-        toUrl(c).then(res);
-      } catch {
-        res(null);
-      }
-    };
-    img.onerror = () => res(null);
-    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-  });
-}
+/*
+ * The buttons' faint texture: NOISE_PRIMITIVES pre-rendered once to /media/glass-noise.png
+ * (perf/tools/noisepng.mjs) and placed 1:1, cropped by each filter region. It used to be rendered
+ * per button size from an feTurbulence SVG at runtime, and each of those decodes blocked the main
+ * thread for up to ~0.6s during the intro.
+ */
+const NOISE_W = 256;
+const NOISE_H = 64;
+let noiseUrl: Promise<string | null> | null = null;
+const loadNoise = () =>
+  (noiseUrl ??= fetch('/media/glass-noise.png')
+    .then((r) => (r.ok ? r.blob() : Promise.reject()))
+    .then((b) => URL.createObjectURL(b))
+    .catch(() => null));
 
 /**
  * Liquid Glass for every button on the page. Any element marked `data-glass` (and given the
@@ -417,8 +470,9 @@ export function GlassButtons() {
     let pending = 0;
     let markup = '';
     const ready: Entry[] = [];
+    let introOver = false;
     const flush = () => {
-      if (pending || !alive) return;
+      if (pending || !alive || !introOver) return;
       if (markup) defs.insertAdjacentHTML('beforeend', markup);
       markup = '';
       ready.splice(0).forEach((e) => {
@@ -453,13 +507,13 @@ export function GlassButtons() {
         entry = e;
         cache.set(k, e);
         pending++;
-        // compute now (mount / hydration), encode async, apply in one batch in flush()
+        // computed in the map worker, applied in one batch in flush() once the intro is over
         (async () => {
           if (!alive) return;
           const maps = await buildMaps(w, h, r, 'button', refract);
-          const noise = refract ? await renderNoise(maps.w, maps.h) : null;
+          const noise = refract ? await loadNoise() : null;
           if (!alive) return;
-          urls.push(maps.disp, maps.spec, noise || '');
+          urls.push(maps.disp, maps.spec);
           if (refract) markup += filterMarkup(e.id, maps, noise);
           e.spec = maps.spec;
           ready.push(e);
@@ -481,6 +535,10 @@ export function GlassButtons() {
       });
     };
     scan(document);
+    const offIntro = afterIntro(() => {
+      introOver = true;
+      flush();
+    }, 400);
     const mo = new MutationObserver((muts) => {
       for (const m of muts) m.addedNodes.forEach((n) => n instanceof Element && (n.matches('[data-glass]') ? scan(n.parentElement || document) : scan(n)));
     });
@@ -503,6 +561,7 @@ export function GlassButtons() {
 
     return () => {
       alive = false;
+      offIntro();
       ro.disconnect();
       mo.disconnect();
       document.removeEventListener('pointermove', move);

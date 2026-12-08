@@ -27,7 +27,8 @@ export default function SmoothScroll() {
     window.addEventListener('scroll', onScrolled, { passive: true });
     let tick: ((time: number) => void) | null = null;
     if (!prefersReducedMotion()) {
-      lenis = new Lenis({ autoRaf: false, lerp: 0.1, smoothWheel: true });
+      // lerp 0.1: smooth but responsive; touch keeps native scrolling (syncTouch off)
+      lenis = new Lenis({ autoRaf: false, lerp: 0.1, smoothWheel: true, syncTouch: false });
       tick = (time: number) => lenis?.raf(time * 1000);
       gsap.ticker.add(tick);
       gsap.ticker.lagSmoothing(0);

@@ -195,97 +195,96 @@ ol {
 }
 
 /* ---------- custom cursor (fine pointers only) ---------- */
+/* positioned by Cursor.tsx with translate3d straight from pointer events; only scale transitions */
 .cursor {
   display: none;
 }
 html.hasCursor .cursor {
   display: block;
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 300;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform;
+  contain: layout style;
+}
+html.cursorIn .cursor {
+  opacity: 1;
 }
 /* a modal <dialog> sits in the top layer above the custom cursor, so the native one returns there */
 html.hasCursor:has(dialog[open]) .cursor {
   display: none;
 }
-html.hasCursor:not(:has(dialog[open])),
-html.hasCursor:not(:has(dialog[open])) * {
+/* the native cursor is hidden only while the custom one is showing */
+html.cursorIn:not(:has(dialog[open])),
+html.cursorIn:not(:has(dialog[open])) * {
   cursor: none !important;
 }
-html.hasCursor input:not([type='checkbox']):not([type='radio']):not([type='submit']),
-html.hasCursor textarea {
+html.cursorIn input:not([type='checkbox']):not([type='radio']):not([type='submit']),
+html.cursorIn textarea,
+html.cursorIn [contenteditable='true'] {
   cursor: text !important;
 }
-.cDot,
-.cRing {
-  position: fixed;
+.cScale {
+  position: absolute;
   left: 0;
   top: 0;
-  z-index: 300;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.3s var(--ease);
-}
-html.cursorIn .cDot,
-html.cursorIn .cRing {
-  opacity: 1;
-}
-.cDot {
   width: 26px;
   height: 26px;
   /* the arrow's tip sits on the pointer's hotspot */
   margin: -3px 0 0 -3.6px;
+  transform-origin: 3.6px 3px;
+  transition: transform 0.14s cubic-bezier(0.2, 0, 0, 1), opacity 0.14s linear;
 }
 .cArrow {
   display: block;
   overflow: visible;
-  transform-origin: 14% 12%;
-  transition: transform 0.28s var(--ease), filter 0.28s var(--ease);
-  filter: drop-shadow(0 0 2px rgba(255, 90, 31, 0.95)) drop-shadow(0 0 7px rgba(255, 90, 31, 0.55))
-    drop-shadow(0 3px 6px rgba(0, 0, 0, 0.55));
+  /* static (never animated) soft neutral shadow, rasterised once on the cursor's own layer */
+  filter: drop-shadow(0 1.5px 2.5px rgba(0, 0, 0, 0.55));
 }
 .cArrow path {
   fill: #0c0c0e;
-  stroke: var(--acc);
-  stroke-width: 1.7;
+  stroke: rgba(237, 235, 230, 0.92);
+  stroke-width: 1.5;
   stroke-linejoin: round;
   stroke-linecap: round;
   paint-order: stroke;
 }
-.cDot[data-state='link'] .cArrow,
-.cDot[data-state='label'] .cArrow {
-  transform: scale(1.18);
-  filter: drop-shadow(0 0 3px rgba(255, 90, 31, 1)) drop-shadow(0 0 12px rgba(255, 90, 31, 0.75))
-    drop-shadow(0 3px 6px rgba(0, 0, 0, 0.55));
+.cursor[data-state='link'] .cScale,
+.cursor[data-state='label'] .cScale {
+  transform: scale(1.15);
 }
-.cDot.down .cArrow {
-  transform: scale(0.86);
+.cursor[data-down] .cScale {
+  transform: scale(0.88);
 }
-html.cursorIn .cDot[data-state='text'] {
+.cursor[data-state='text'] .cScale {
   opacity: 0;
 }
 /* tag that rides beside the arrow over data-cursor elements */
-.cRing {
-  width: 0;
-  height: 0;
-}
 .cLabel {
   position: absolute;
   left: 22px;
   top: 20px;
   padding: 5px 11px;
   border-radius: 999px;
-  background: #0c0c0e;
-  border: 1px solid var(--acc);
-  box-shadow: 0 0 10px rgba(255, 90, 31, 0.45), 0 6px 18px -6px rgba(0, 0, 0, 0.7);
+  background: #141417;
+  border: 1px solid rgba(237, 235, 230, 0.22);
+  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.7);
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.01em;
   color: var(--fg);
   white-space: nowrap;
   opacity: 0;
-  transform: scale(0.7) translateY(-4px);
+  transform: scale(0.8) translateY(-4px);
   transform-origin: 0 0;
-  transition: opacity 0.25s var(--ease), transform 0.35s var(--ease);
+  transition: opacity 0.14s linear, transform 0.14s cubic-bezier(0.2, 0, 0, 1);
 }
-.cRing[data-state='label'] .cLabel {
+.cursor[data-state='label'] .cLabel {
   opacity: 1;
   transform: none;
 }
@@ -873,7 +872,8 @@ html.loading .loaderRoot {
 
 /* ---------- work ---------- */
 @media (min-width: 761px) {
-  .work[data-mode='flex'] {
+  .work[data-mode='flex'],
+  html.js .work[data-mode='auto'] {
     min-height: 100svh;
   }
 }
@@ -1212,6 +1212,11 @@ html.popOpen .nav {
 .caps[data-play] .oItem img {
   animation-play-state: running;
 }
+/* the pulses animate stroke-dashoffset, which repaints on the main thread: they hold still while
+   the page scrolls (and resume where they were 160ms after it stops) */
+html.isScrolling .caps .beamPulse path {
+  animation-play-state: paused;
+}
 @keyframes beamRun {
   0% {
     stroke-dashoffset: 0.14;
@@ -1437,18 +1442,26 @@ html.popOpen .nav {
   }
 }
 
-/* ---------- certifications: stacked coverflow ---------- */
+/* ---------- certifications: stacked coverflow, all in one view ---------- */
+/* heading -> certificate stack -> explanation -> thumbnails, together in one viewport: the section
+   fills the screen, its content is centred, and Certificates.tsx sizes the stack from what is left */
 .certs {
-  padding-bottom: 40px;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: 90px; /* clears the fixed nav (18 + 60px) */
+  padding-bottom: 20px;
   overflow: hidden;
 }
 .depth {
   position: relative;
-  height: calc(var(--cw) * 0.7722 + 56px);
-  margin-top: 28px;
+  height: calc(var(--cw) * 0.7722 + 24px);
+  margin-top: 10px;
   cursor: grab;
   touch-action: pan-y;
   user-select: none;
+  flex: none;
   --cw: 500px;
 }
 .depth:focus-visible {
@@ -1460,10 +1473,10 @@ html.popOpen .nav {
   top: 50%;
   width: var(--cw);
   aspect-ratio: 900 / 695;
-  border-radius: 18px;
+  border-radius: 16px;
   overflow: hidden;
   background: #fff;
-  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 24px 48px -20px rgba(0, 0, 0, 0.7);
   will-change: transform, opacity, filter;
   cursor: pointer;
   --dim: 0;
@@ -1492,13 +1505,23 @@ html.popOpen .nav {
 .cmeta {
   position: relative;
   z-index: 2;
+  display: grid;
   text-align: center;
-  margin: 30px auto 0;
+  margin: 12px auto 0;
   padding: 0 20px;
-  max-width: 720px;
-  min-height: 210px;
+  width: 100%;
+  max-width: 860px;
+  flex: none;
 }
 .cmetaIn {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  visibility: hidden;
+}
+.cmetaIn.on {
+  visibility: visible;
   animation: cmetaIn 0.5s var(--ease) both;
 }
 @keyframes cmetaIn {
@@ -1508,41 +1531,36 @@ html.popOpen .nav {
   }
 }
 .cmeta h3 {
-  font-size: clamp(24px, 2.1vw, 30px);
+  font-size: clamp(22px, 1.9vw, 28px);
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.2;
 }
 .cmetaBy {
-  font-size: 16px;
+  font-size: 15px;
   color: var(--mute2);
-  margin-top: 8px;
+  margin-top: 6px;
 }
 .cmetaSum {
-  font-size: clamp(16px, 1.2vw, 18px);
-  line-height: 1.6;
+  font-size: clamp(15px, 1.1vw, 17px);
+  line-height: 1.55;
   color: rgba(237, 235, 230, 0.84);
-  margin-top: 14px;
+  margin-top: 10px;
+  max-width: 820px;
 }
+/* Verify / View certificate: a liquid-glass pill like every other glass button */
 .cmetaLink {
-  display: inline-flex;
+  margin-top: 14px;
   gap: 6px;
-  margin-top: 16px;
-  font-size: 15px;
-  color: var(--fg);
-  border-bottom: 1px solid var(--acc);
-  padding-bottom: 2px;
-}
-.cmetaLink:hover {
-  color: #fff;
 }
 .cthumbs {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 16px;
-  margin-top: 26px;
+  margin-top: 16px;
   padding: 0 16px;
+  flex: none;
 }
 .cthumbRow {
   display: flex;
@@ -1553,8 +1571,8 @@ html.popOpen .nav {
 }
 .cthumb {
   display: block;
-  width: 96px;
-  height: 66px;
+  width: 88px;
+  height: 60px;
   padding: 0;
   border-radius: 10px;
   overflow: hidden;
@@ -1590,10 +1608,72 @@ html.popOpen .nav {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* short laptop screens: a tighter explanation and row leave more height for the certificate */
+@media (min-width: 701px) and (max-height: 820px) {
+  .certs {
+    padding-top: 86px;
+    padding-bottom: 14px;
+  }
+  .cmeta {
+    margin-top: 8px;
+  }
+  .cmeta h3 {
+    font-size: 22px;
+  }
+  .cmetaBy {
+    font-size: 14px;
+    margin-top: 4px;
+  }
+  .cmetaSum {
+    font-size: 15px;
+    line-height: 1.5;
+    margin-top: 6px;
+  }
+  .cmetaLink {
+    margin-top: 10px;
+  }
+  .cthumbs {
+    margin-top: 10px;
+  }
+  .cthumb {
+    width: 74px;
+    height: 50px;
+  }
+  .certArrow {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
+  }
+}
 @media (max-width: 700px) {
+  .certs {
+    padding-top: 78px; /* clears the fixed nav (12 + 54px) */
+    padding-bottom: 16px;
+  }
+  .depth {
+    margin-top: 8px;
+  }
+  .cmeta {
+    margin-top: 10px;
+  }
+  .cmeta h3 {
+    font-size: 21px;
+  }
+  .cmetaBy {
+    font-size: 14px;
+  }
+  .cmetaSum {
+    font-size: 14.5px;
+    line-height: 1.5;
+    margin-top: 8px;
+  }
+  .cmetaLink {
+    margin-top: 12px;
+  }
   .cthumbs {
     gap: 8px;
     padding: 0 10px;
+    margin-top: 14px;
   }
   .cthumbRow {
     gap: 6px;
@@ -1608,12 +1688,9 @@ html.popOpen .nav {
     height: 40px;
     flex-basis: 40px;
   }
-  .cmeta {
-    min-height: 260px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cmetaIn {
+  .cmetaIn.on {
     animation: none;
   }
 }
@@ -1637,9 +1714,21 @@ html.popOpen .nav {
   margin: 28px auto 0;
   padding: 28px;
   border-radius: 24px;
-  background: var(--card);
-  box-shadow: 0 0 0 1px var(--line);
+  background: #101013;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 0 0 1px rgba(255, 255, 255, 0.08);
   text-align: left;
+  /* neutral states throughout the form: no accent colour on focus, open or selected */
+  --f-bg: #17171a;
+  --f-bg-hover: #1a1a1e;
+  --f-line: rgba(255, 255, 255, 0.08);
+  --f-line-hover: rgba(255, 255, 255, 0.14);
+  --f-focus: rgba(237, 235, 230, 0.35);
+  --f-ring: rgba(237, 235, 230, 0.07);
+  --f-ph: #6f6d69;
+}
+.cform :focus-visible,
+.cform .lglass[data-glass]:focus-visible {
+  outline-color: rgba(237, 235, 230, 0.5);
 }
 .cgrid {
   display: grid;
@@ -1661,12 +1750,27 @@ html.popOpen .nav {
   font: inherit;
   font-size: 15px;
   color: var(--fg);
-  background: var(--bg2);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 12px 14px;
+  background: var(--f-bg);
+  border: 1px solid var(--f-line);
+  border-radius: 14px;
+  padding: 12px 16px;
   outline: none;
-  transition: border-color 0.2s;
+  caret-color: var(--fg);
+  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease), background 0.2s var(--ease);
+}
+.cgrid input::placeholder,
+.cgrid textarea::placeholder {
+  color: var(--f-ph);
+}
+.cgrid input:hover,
+.cgrid textarea:hover {
+  border-color: var(--f-line-hover);
+  background: var(--f-bg-hover);
+}
+/* browser autofill keeps the dark surface */
+.cgrid input:-webkit-autofill {
+  -webkit-text-fill-color: var(--fg);
+  box-shadow: 0 0 0 40px var(--f-bg) inset;
 }
 .cgrid input {
   height: 52px;
@@ -1678,7 +1782,12 @@ html.popOpen .nav {
 }
 .cgrid input:focus,
 .cgrid textarea:focus {
-  border-color: var(--acc);
+  border-color: var(--f-focus);
+  background: var(--f-bg);
+  box-shadow: 0 0 0 3px var(--f-ring);
+}
+.cgrid input:-webkit-autofill:focus {
+  box-shadow: 0 0 0 40px var(--f-bg) inset, 0 0 0 3px var(--f-ring);
 }
 .cfoot {
   margin-top: 18px;
@@ -1695,20 +1804,20 @@ html.popOpen .nav {
 }
 .cstatus a {
   color: var(--fg);
-  border-bottom: 1px solid var(--acc);
+  border-bottom: 1px solid rgba(237, 235, 230, 0.4);
 }
 .cok {
   color: #9be3b0;
 }
 .cbad {
-  color: #ffb39a;
+  color: #f2a7a7;
 }
 .cerr {
   font-size: 13px;
-  color: #ffb39a;
+  color: #f2a7a7;
 }
 .cgrid [aria-invalid='true'] {
-  border-color: rgba(255, 120, 80, 0.7);
+  border-color: rgba(242, 130, 130, 0.55);
 }
 .cfield {
   display: flex;
@@ -1754,26 +1863,29 @@ html.popOpen .nav {
   gap: 12px;
   padding: 0 14px 0 16px;
   border-radius: 14px;
-  background: var(--bg2);
-  border: 1px solid var(--line);
+  background: var(--f-bg);
+  border: 1px solid var(--f-line);
   font-size: 15px;
   color: var(--fg);
   text-align: left;
-  transition: border-color 0.2s var(--ease), background 0.2s var(--ease);
+  transition: border-color 0.2s var(--ease), background 0.2s var(--ease), box-shadow 0.2s var(--ease);
 }
 .cselBtn:hover {
-  border-color: rgba(255, 255, 255, 0.22);
+  border-color: var(--f-line-hover);
+  background: var(--f-bg-hover);
 }
 .csel[data-open] .cselBtn,
 .cselBtn:focus-visible {
-  border-color: var(--acc);
+  border-color: var(--f-focus);
+  background: var(--f-bg);
+  box-shadow: 0 0 0 3px var(--f-ring);
   outline: none;
 }
 .cselVal {
   flex: 1;
 }
 .cselPh {
-  color: var(--mute);
+  color: var(--f-ph);
 }
 .cselChev {
   width: 18px;
@@ -1821,7 +1933,8 @@ html.popOpen .nav {
   overscroll-behavior: contain;
   padding: 6px;
   border-radius: 18px;
-  background: linear-gradient(180deg, rgba(36, 36, 42, 0.82), rgba(22, 22, 26, 0.9));
+  background: linear-gradient(180deg, rgba(30, 30, 34, 0.94), rgba(20, 20, 23, 0.96));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 1px rgba(255, 255, 255, 0.08), 0 24px 48px -16px rgba(0, 0, 0, 0.8);
   outline: none;
   animation: cselIn 0.28s var(--ease) both;
   transform-origin: 50% 0;
@@ -1845,7 +1958,14 @@ html.popOpen .nav {
   cursor: pointer;
   transition: background 0.15s;
 }
+.cselOpt:hover,
 .cselOpt[data-active] {
+  background: rgba(255, 255, 255, 0.06);
+}
+.cselOpt[aria-selected='true'] {
+  background: rgba(255, 255, 255, 0.04);
+}
+.cselOpt[aria-selected='true'][data-active] {
   background: rgba(255, 255, 255, 0.08);
 }
 .cselOpt[aria-selected='true'] .cselIc {
@@ -1873,7 +1993,7 @@ html.popOpen .nav {
   width: 18px;
   height: 18px;
   flex: 0 0 18px;
-  color: var(--acc);
+  color: rgba(237, 235, 230, 0.8);
   opacity: 0;
 }
 .cselOpt[aria-selected='true'] .cselTick {
@@ -1978,9 +2098,9 @@ html.cvOpen body {
   max-height: 92svh;
   overflow: visible;
 }
+/* a static dim, no live blur: nothing behind the modal has to be re-filtered while the CV scrolls */
 .cvDialog::backdrop {
-  background: rgba(6, 6, 8, 0.72);
-  backdrop-filter: blur(10px) saturate(1.1);
+  background: rgba(6, 6, 8, 0.84);
 }
 .cvDialog[open] .cvFrame {
   animation: cvIn 0.45s var(--ease);
@@ -1991,16 +2111,28 @@ html.cvOpen body {
     transform: translateY(16px) scale(0.98);
   }
 }
+/* an opaque dark glass look (gradient + rim) without a backdrop filter */
 .cvFrame {
   display: flex;
   flex-direction: column;
   height: min(1100px, 92svh);
   border-radius: 26px;
   padding: 10px;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03) 40%, rgba(255, 255, 255, 0.05)), rgba(18, 18, 22, 0.72);
-  backdrop-filter: blur(24px) saturate(1.4);
-  -webkit-backdrop-filter: blur(24px) saturate(1.4);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 60px 120px -30px rgba(0, 0, 0, 0.9);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02) 40%, rgba(255, 255, 255, 0.04)), #141417;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.09), 0 60px 120px -30px rgba(0, 0, 0, 0.9);
+}
+/* everything under the modal holds still while it is open (Lenis is stopped too; videos and the
+   WebGL carousel pause from MODAL_EVENT) */
+html.cvOpen main *,
+html.cvOpen main *::before,
+html.cvOpen main *::after {
+  animation-play-state: paused !important;
+}
+/* ...and once the frame has opened, the page under the (84% opaque) backdrop is not drawn at all,
+   so scrolling the CV only composites the CV */
+html.cvOpen.cvSettled main,
+html.cvOpen.cvSettled .nav {
+  visibility: hidden;
 }
 .cvHead {
   display: flex;
@@ -2023,40 +2155,37 @@ html.cvOpen body {
   width: 17px;
   height: 17px;
 }
+/* the CV pages as images in a natively scrolling panel (no PDF plugin, no smooth-scroll layer) */
 .cvDoc {
   flex: 1;
   min-height: 0;
   border-radius: 18px;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   background: #1a1a1e;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(237, 235, 230, 0.25) transparent;
 }
-.cvDoc iframe {
+.cvDoc:focus-visible {
+  outline: 2px solid rgba(237, 235, 230, 0.35);
+  outline-offset: -2px;
+}
+.cvPage {
   display: block;
   width: 100%;
-  height: 100%;
-  border: 0;
+  height: auto;
+  background: #fff;
+  user-select: none;
 }
-.cvFallback {
-  flex: 1;
+.cvPage + .cvPage {
+  margin-top: 10px;
+}
+.cvDocFoot {
   display: flex;
-  flex-direction: column;
-  align-items: center;
   justify-content: center;
-  gap: 14px;
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.03);
-  padding: 40px 20px;
-  text-align: center;
-}
-.cvFallback > svg {
-  width: 44px;
-  height: 44px;
-  stroke-width: 1.4;
-}
-.cvFallback p {
-  color: var(--mute2);
-  font-size: 15px;
-  word-break: break-all;
+  padding: 16px 0 18px;
 }
 
 /* ---------- responsive ---------- */
@@ -2147,7 +2276,12 @@ html.cvOpen body {
   }
   .cvFrame {
     height: auto;
-    min-height: 340px;
+    max-height: 88svh;
+    padding: 8px;
+    border-radius: 22px;
+  }
+  .cvDoc {
+    flex: 0 1 auto;
   }
   .cform {
     margin: 22px 16px 0;
@@ -2186,4 +2320,7 @@ html.cvOpen body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+html:not(.js) .workMeta {
+  display: none;
 }

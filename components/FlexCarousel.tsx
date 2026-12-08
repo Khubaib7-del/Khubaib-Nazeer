@@ -462,7 +462,7 @@ const FlexCarousel = ({
     let introGate = false;
     let alive = true;
     let dirty = true;
-    let skipDraw = false;
+    let skipDraw = 0; // ticks skipped while the page scrolls
     let activeIndex = -1;
     let interactedAt = -Infinity;
     let hasFocus = false;
@@ -917,6 +917,9 @@ const FlexCarousel = ({
       const lensX = lens.x - deform * 14 * liquidAmount;
 
       let videoFrame = false;
+      // while the page scrolls, video frames are not uploaded to the GPU (each upload is a full
+      // texture copy); they catch up on the first frame after scrolling stops
+      const scrolling = !pointer.dragging && document.documentElement.classList.contains('isScrolling');
       for (let i = 0; i < n; i++) {
         const slot = slots[i];
         if (slot.loaded && slot.ready < 1) {
@@ -927,7 +930,7 @@ const FlexCarousel = ({
           // Without requestVideoFrameCallback, refresh every frame while playing.
           const hasRvfc = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
           if (!hasRvfc) slot.frameDirty = true;
-          if (slot.frameDirty) {
+          if (slot.frameDirty && !scrolling) {
             slot.texture.needsUpdate = true;
             slot.frameDirty = false;
             videoFrame = true;
@@ -938,11 +941,13 @@ const FlexCarousel = ({
 
       const waiting = !introState.done;
       const wantsDraw = dirty || animating || videoFrame || pointer.dragging;
-      // While the page itself is scrolling, draw every other tick (30fps): the carousel is just
-      // passing by, and its two passes + mipmap rebuild compete with the page for every frame.
-      const halfRate = wantsDraw && !pointer.dragging && document.documentElement.classList.contains('isScrolling');
-      if (halfRate) skipDraw = !skipDraw;
-      if (halfRate && skipDraw) {
+      // While the page itself is scrolling, draw every third tick (~20fps): the carousel is just
+      // passing by (the canvas itself still moves with the page at full rate on the compositor),
+      // and its two passes + mipmap rebuild compete with the page for every frame.
+      const lowRate = wantsDraw && !pointer.dragging && document.documentElement.classList.contains('isScrolling');
+      if (lowRate) skipDraw = (skipDraw + 1) % 3;
+      else skipDraw = 0;
+      if (lowRate && skipDraw !== 0) {
         dirty = true;
       } else if (wantsDraw) {
         dirty = false;

@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { LINE_PATHS, LINE_VIEWBOX } from '@/lib/lineArt';
-import { LOADER_DONE, getLenis } from '@/lib/scroll';
+import { LOADER_DONE, getLenis, markIntroDone } from '@/lib/scroll';
 import { profile } from '@/lib/content';
 import { hideRoll, rollChars } from '@/lib/roll';
 
@@ -52,16 +52,29 @@ export default function Loader() {
     const ch = cw * 1.25;
     const start = { left: vw / 2 - cw / 2, top: vh / 2 - ch / 2, width: cw, height: ch };
 
+    // Each stroke is one dash as long as the path plus a longer gap, parked 1px into the gap.
+    // (A gap exactly as long as the path left a zero-length dash at the path's end, and its round
+    // line cap rendered as a white dot on every undrawn stroke for the whole intro.)
     const lens = paths.map((p) => p.getTotalLength());
     paths.forEach((p, i) => {
-      p.style.strokeDasharray = `${lens[i]}`;
-      p.style.strokeDashoffset = `${lens[i]}`;
+      p.style.strokeDasharray = `${lens[i]} ${lens[i] + 8}`;
+      p.style.strokeDashoffset = `${lens[i] + 1}`;
     });
     // Hidden from first paint until every stroke is reset, so the finished portrait never flashes.
     draw.classList.add('ready');
 
-    // the rule grows with scaleX (compositor only), not width
-    gsap.set(rule, { width: narrow ? Math.min(260, vw * 0.6) : Math.min(560, vw * 0.39), xPercent: -50, scaleX: 0, transformOrigin: '50% 50%' });
+    // The rule under the name, the name's blur-out and the loader's fades run as Web Animations on
+    // transform / opacity / filter, which Chromium runs on the compositor: started from the timeline,
+    // but a busy main thread (hydration, decodes) can no longer make them stick or jump.
+    rule.style.width = `${narrow ? Math.min(260, vw * 0.6) : Math.min(560, vw * 0.39)}px`;
+    rule.style.transform = 'translateX(-50%) scaleX(0)';
+    const anims: Animation[] = [];
+    const IN_OUT = 'cubic-bezier(0.45, 0, 0.55, 1)'; // ~ power2.inOut
+    const waapi = (target: Element, frames: Keyframe[], ms: number) => () => {
+      const a = target.animate(frames, { duration: ms, easing: IN_OUT, fill: 'forwards' });
+      a.playbackRate = tl.timeScale();
+      anims.push(a);
+    };
     gsap.set(pcard, { ...start, opacity: 0, clipPath: 'inset(50% 0% 50% 0% round 24px)', borderRadius: 24 });
     gsap.set(pimg, { scale: 1.12 });
     if (heroName) hideRoll(heroName);
@@ -72,6 +85,9 @@ export default function Loader() {
     const finish = () => {
       if (finished) return;
       finished = true;
+      // the page unlocks here, but the hero name is still rolling in: heavy deferred work (glass
+      // maps, the carousel) keeps waiting for INTRO_DONE at the end of the timeline
+      html.classList.add('introRolling');
       html.classList.remove('loading');
       if (heroImg) heroImg.style.opacity = '1';
       getLenis()?.start();
@@ -81,24 +97,30 @@ export default function Loader() {
 
     // One timeline for the whole intro, including the hero name. It waits for the fonts (preloaded,
     // so normally no wait at all) so the name never re-lays out mid-roll.
-    const tl = gsap.timeline({ paused: true });
+    const done = () => {
+      html.classList.remove('introRolling');
+      markIntroDone();
+    };
+    const tl = gsap.timeline({ paused: true, onComplete: done });
     // The letters rise with a CSS animation from first paint (no JS wait); see .lc in globals.css.
-    tl.to(rule, { scaleX: 1, duration: 1.2, ease: 'power2.inOut' }, 0.4);
-    tl.to(rule, { opacity: 0, duration: 0.6, ease: 'power2.inOut' }, 1.6);
+    tl.add(waapi(rule, [{ transform: 'translateX(-50%) scaleX(0)' }, { transform: 'translateX(-50%) scaleX(1)' }], 1200), 0.4);
+    tl.add(waapi(rule, [{ transform: 'translateX(-50%) scaleX(1)', opacity: 1 }, { transform: 'translateX(-50%) scaleX(1)', opacity: 0 }], 600), 1.6);
     tl.to(halves[0], narrow ? { y: -split, duration: 0.9, ease: 'power2.inOut' } : { x: -split, duration: 0.9, ease: 'power2.inOut' }, 1.6);
     tl.to(halves[1], narrow ? { y: split, duration: 0.9, ease: 'power2.inOut' } : { x: split, duration: 0.9, ease: 'power2.inOut' }, 1.6);
     const N = paths.length;
     paths.forEach((p, i) => tl.to(p, { strokeDashoffset: 0, duration: 0.55, ease: 'power2.out' }, 2.0 + (i / N) * 1.9));
-    tl.to(draw, { opacity: 0, duration: 0.5, ease: 'power2.inOut' }, 4.1);
+    tl.add(waapi(draw, [{ opacity: 1 }, { opacity: 0 }], 500), 4.1);
     tl.to(pcard, { opacity: 1, clipPath: 'inset(0% 0% 0% 0% round 24px)', duration: 0.7, ease: 'power2.inOut' }, 4.3);
-    tl.to(lname, { opacity: 0, filter: 'blur(12px)', duration: 0.7, ease: 'power2.inOut' }, 4.6);
-    tl.to(loader, { opacity: 0, duration: 1.0, ease: 'power2.inOut' }, 4.8);
+    tl.add(waapi(lname, [{ opacity: 1, filter: 'blur(0px)' }, { opacity: 0, filter: 'blur(12px)' }], 700), 4.6);
+    tl.add(waapi(loader, [{ opacity: 1 }, { opacity: 0 }], 1000), 4.8);
+    // the hero portrait's box, read now (the page is locked at the top, so it cannot move) instead of
+    // forcing a layout in the middle of the intro
+    const hr = heroImg?.getBoundingClientRect();
+    const tgt = hr && hr.width > 0 ? { left: hr.left, top: hr.top, width: hr.width, height: hr.height } : start;
     tl.add(() => {
       // FLIP: park the card on the hero portrait's box, then animate only its transform from the
       // centred start box, so the morph never touches layout.
-      const r = heroImg?.getBoundingClientRect();
-      const tgt = r ? { left: r.left, top: r.top, width: r.width, height: r.height } : start;
-      const now = pcard.getBoundingClientRect();
+      const now = start;
       gsap.set(pcard, { ...tgt, clipPath: 'none', borderRadius: 28, transformOrigin: '0 0', x: now.left - tgt.left, y: now.top - tgt.top, scaleX: now.width / tgt.width, scaleY: now.height / tgt.height, force3D: true });
       tl.to(pcard, { x: 0, y: 0, scaleX: 1, scaleY: 1, duration: 1.4, ease: 'power2.inOut' }, 4.8);
       tl.to(pimg, { scale: 1.06, duration: 1.4, ease: 'power2.inOut' }, 4.8);
@@ -127,14 +149,19 @@ export default function Loader() {
     } else start0();
 
     // Skip: any key, click or wheel speeds the rest of the intro up.
-    const skip = () => tl.timeScale(4);
+    const skip = () => {
+      tl.timeScale(4);
+      anims.forEach((a) => (a.playbackRate = 4));
+    };
     window.addEventListener('keydown', skip, { once: true });
     window.addEventListener('pointerdown', skip, { once: true });
     window.addEventListener('wheel', skip, { once: true, passive: true });
     window.addEventListener('touchmove', skip, { once: true, passive: true });
     const fallback = window.setTimeout(() => {
       tl.progress(1);
+      anims.forEach((a) => a.finish());
       finish();
+      done();
     }, 12000);
 
     return () => {
@@ -144,6 +171,7 @@ export default function Loader() {
       window.removeEventListener('wheel', skip);
       window.removeEventListener('touchmove', skip);
       tl.kill();
+      anims.forEach((a) => a.cancel());
     };
   }, []);
 
