@@ -12,9 +12,9 @@ export function Nav() {
           {profile.name}
         </a>
         <nav className="navLinks" aria-label="Sections">
-          <a href="#work">Work</a>
-          <a href="#capabilities">Capabilities</a>
-          <a href="#certificates">Certificates</a>
+          <a href="#projects">Projects</a>
+          <a href="#tech-stack">Tech Stack</a>
+          <a href="#certifications">Certifications</a>
           <a href="#contact">Contact</a>
         </nav>
         <SocialLinks className="navSocial" />
@@ -33,7 +33,7 @@ export function Hero() {
       <div className="heroText" data-hero-text>
         <RollingName />
         <div className="heroCtas">
-          <a className="pill solid lglass" href="#work" data-glass>
+          <a className="pill solid lglass" href="#projects" data-glass>
             Explore my work <span aria-hidden="true">↓</span>
           </a>
           <a className="pill lglass" href="#contact" data-glass>

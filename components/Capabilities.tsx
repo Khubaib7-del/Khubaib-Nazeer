@@ -3,7 +3,7 @@
 /*
  * Capabilities: the stack as a beam network.
  *
- * Desktop (>= 768px): his name, in a monoline script that draws itself once, is the hub; every tool is a logo in one of
+ * Desktop (>= 768px): a "Tech Stack" label is the hub; every tool is a logo in one of
  * four clusters. Each logo has a curved branch into its cluster's junction, the branches merge
  * into one trunk, and a light pulse runs from the logo to the hub on its own staggered timing
  * (after Magic UI's Animated Beam and branching MCP-tree diagrams). Hovering a logo lights its
@@ -15,21 +15,16 @@
  * section is off screen and are switched off under prefers-reduced-motion.
  * Performance: the moving pulses live in their own SVG layer, so each animated frame repaints
  * only them (not the static branches, logos and hub). The hub's fill is opaque, so it keeps the
- * glass rim without running a backdrop filter. The script-name outlines (~30 KB) are fetched
- * as a separate chunk when the section approaches and drawn only in the variant on screen.
+ * glass rim without running a backdrop filter.
  */
 
 import { useEffect, useRef, useState } from 'react';
-import type { HUB_NAME_PATHS as HubPaths } from '@/lib/hubName';
 import { stackGroups, type StackItem } from '@/lib/content';
 import LiquidGlass from './LiquidGlass';
 
-// keep in sync with lib/hubName.ts (inlined so the outlines themselves can load lazily)
-const HUB_NAME_VIEWBOX = '-3 -76.7 330.4 201.4';
-
 /**
  * Optional logo for the hub. Set it to an image path in /public (e.g. '/media/logo.svg') and the
- * hub shows the image instead of the drawn name; leave it null to show the name.
+ * hub shows the image instead of the label; leave it null to show "Tech Stack".
  */
 export const HUB_LOGO: string | null = null;
 
@@ -188,24 +183,13 @@ const ORBIT_RINGS = RINGS.map((ring, r) => (
   </div>
 ));
 
-/** "Khubaib" over "Nazeer" in Sacramento outlines; each glyph traces its stroke, then fills. */
-function HubName({ paths }: { paths: typeof HubPaths | null }) {
-  return (
-    <svg className="hubName" viewBox={HUB_NAME_VIEWBOX} preserveAspectRatio="xMidYMid meet">
-      {paths?.map((p, i) => (
-        <path key={i} d={p.d} pathLength={1} style={{ ['--i' as string]: i }} />
-      ))}
-    </svg>
-  );
-}
-
-function Hub({ small = false, logo = HUB_LOGO, paths }: { small?: boolean; logo?: string | null; paths: typeof HubPaths | null }) {
+function Hub({ small = false, logo = HUB_LOGO }: { small?: boolean; logo?: string | null }) {
   return (
     <div className={`stackHub${small ? ' isSmall' : ''}`}>
       <i className="hubRing" />
       <i className="hubRing r2" />
       <LiquidGlass className="hubGlass" refract={false}>
-        {logo ? <img className="hubLogo" src={logo} alt="" decoding="async" draggable={false} /> : <HubName paths={paths} />}
+        {logo ? <img className="hubLogo" src={logo} alt="" decoding="async" draggable={false} /> : <span className="hubLabel">Tech Stack</span>}
       </LiquidGlass>
     </div>
   );
@@ -214,34 +198,6 @@ function Hub({ small = false, logo = HUB_LOGO, paths }: { small?: boolean; logo?
 export default function Capabilities() {
   const sec = useRef<HTMLElement>(null);
   const [hot, setHot] = useState<number | null>(null);
-  // which variant is on screen (null until mounted), and the lazily loaded name outlines
-  const [wide, setWide] = useState<boolean | null>(null);
-  const [paths, setPaths] = useState<typeof HubPaths | null>(null);
-
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 768px)');
-    const on = () => setWide(mq.matches);
-    on();
-    mq.addEventListener('change', on);
-    const el = sec.current;
-    let near: IntersectionObserver | null = null;
-    if (el && !HUB_LOGO) {
-      near = new IntersectionObserver(
-        ([e]) => {
-          if (!e.isIntersecting) return;
-          near?.disconnect();
-          import('@/lib/hubName').then((m) => setPaths(m.HUB_NAME_PATHS));
-        },
-        { rootMargin: '1200px 0px' }
-      );
-      near.observe(el);
-    }
-    return () => {
-      mq.removeEventListener('change', on);
-      near?.disconnect();
-    };
-  }, []);
-
   useEffect(() => {
     const el = sec.current;
     if (!el) return;
@@ -250,21 +206,7 @@ export default function Capabilities() {
       else delete el.dataset.play;
     });
     io.observe(el);
-    // the hub name draws itself the first time it is well in view, then stays drawn
-    const draw = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((x) => x.isIntersecting)) {
-          el.dataset.drawn = '1';
-          draw.disconnect();
-        }
-      },
-      { threshold: 0.75 }
-    );
-    el.querySelectorAll('.hubName').forEach((n) => draw.observe(n));
-    return () => {
-      io.disconnect();
-      draw.disconnect();
-    };
+    return () => io.disconnect();
   }, []);
 
   const net = useRef<HTMLDivElement>(null);
@@ -296,10 +238,10 @@ export default function Capabilities() {
   const hn = hot === null ? null : NET.nodes[hot];
 
   return (
-    <section id="capabilities" className="section caps" ref={sec} aria-labelledby="caps-title">
+    <section id="tech-stack" className="section caps" ref={sec} aria-labelledby="caps-title">
       <div className="secHead">
         <h2 className="h2" id="caps-title" data-reveal>
-          <span className="wm"><span className="w">Capabilities</span></span>
+          <span className="wm"><span className="w">Tech Stack</span></span>
         </h2>
       </div>
 
@@ -322,7 +264,7 @@ export default function Capabilities() {
           {hn?.name}
         </span>
         <div className="beamHub">
-          <Hub paths={wide === true ? paths : null} />
+          <Hub />
         </div>
       </div>
 
@@ -330,7 +272,7 @@ export default function Capabilities() {
       <div className="orbit" aria-hidden="true">
         {ORBIT_RINGS}
         <div className="orbitHub">
-          <Hub small paths={wide === false ? paths : null} />
+          <Hub small />
         </div>
       </div>
     </section>

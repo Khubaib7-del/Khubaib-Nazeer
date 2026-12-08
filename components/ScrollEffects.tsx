@@ -52,7 +52,6 @@ export default function ScrollEffects() {
           gsap.from(el, {
             opacity: 0,
             y: 26,
-            filter: 'blur(6px)',
             duration: 1,
             ease: 'expo.out',
             scrollTrigger: { trigger: el, start: 'top 92%', once: true }
@@ -70,7 +69,7 @@ export default function ScrollEffects() {
           const tl = gsap.timeline({ scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: 0.4 } });
           tl.to('.heroPortraitInner', { scale: 0.82, yPercent: -8, borderRadius: 40, ease: 'none' }, 0);
           tl.to('.heroPortraitInner img', { scale: 1.16, ease: 'none' }, 0);
-          tl.to('.heroText', { y: -90, opacity: 0.15, filter: 'blur(6px)', ease: 'none' }, 0);
+          tl.to('.heroText', { y: -90, opacity: 0.15, ease: 'none' }, 0); // no scrubbed blur: it re-rasterised the hero text every scrolled frame
         }
       });
       ScrollTrigger.refresh();

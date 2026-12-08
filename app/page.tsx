@@ -13,8 +13,8 @@ import { GlassButtons } from '@/components/LiquidGlass';
 export default function Page() {
   return (
     <>
-      <a className="skip" href="#work">
-        Skip to work
+      <a className="skip" href="#projects">
+        Skip to projects
       </a>
       <Loader />
       <Nav />

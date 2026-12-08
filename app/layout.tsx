@@ -17,15 +17,6 @@ const inter = localFont({
   display: 'swap',
   preload: true
 });
-const serif = localFont({
-  src: [
-    { path: '../fonts/instrument-serif-italic.woff2', weight: '400', style: 'italic' }
-  ],
-  variable: '--font-serif',
-  display: 'swap',
-  // first used below the fold ("Selected work"), so it is not preloaded ahead of the intro
-  preload: false
-});
 const title = 'Khubaib Nazeer — Portfolio';
 
 export const metadata: Metadata = {
@@ -110,7 +101,7 @@ const jsonLd = {
     {
       '@type': 'ItemList',
       '@id': `${SITE_URL}/#projects`,
-      name: 'Selected work by Khubaib Nazeer',
+      name: 'Projects by Khubaib Nazeer',
       itemListElement: projects.map((p, i) => ({
         '@type': 'ListItem',
         position: i + 1,
@@ -133,7 +124,7 @@ const jsonLd = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${anton.variable} ${inter.variable} ${serif.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${anton.variable} ${inter.variable}`} suppressHydrationWarning>
       <head>
         <script
           // Runs before paint: enables the loader only when JS runs and motion is allowed.

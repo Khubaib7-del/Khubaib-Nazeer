@@ -462,6 +462,7 @@ const FlexCarousel = ({
     let introGate = false;
     let alive = true;
     let dirty = true;
+    let skipDraw = false;
     let activeIndex = -1;
     let interactedAt = -Infinity;
     let hasFocus = false;
@@ -936,7 +937,14 @@ const FlexCarousel = ({
       }
 
       const waiting = !introState.done;
-      if (dirty || animating || videoFrame || pointer.dragging) {
+      const wantsDraw = dirty || animating || videoFrame || pointer.dragging;
+      // While the page itself is scrolling, draw every other tick (30fps): the carousel is just
+      // passing by, and its two passes + mipmap rebuild compete with the page for every frame.
+      const halfRate = wantsDraw && !pointer.dragging && document.documentElement.classList.contains('isScrolling');
+      if (halfRate) skipDraw = !skipDraw;
+      if (halfRate && skipDraw) {
+        dirty = true;
+      } else if (wantsDraw) {
         dirty = false;
         instances = [];
         const dpr = renderer.dpr;

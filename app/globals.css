@@ -94,12 +94,6 @@ ol {
   border-radius: 6px;
 }
 
-.serif {
-  font-family: var(--font-serif), 'Instrument Serif', serif;
-  font-style: italic;
-  font-weight: 400;
-}
-
 .sr-only {
   position: absolute !important;
   width: 1px !important;
@@ -401,6 +395,14 @@ html.cursorIn .cDot[data-state='text'] {
   .lglass::after {
     transition: none;
   }
+}
+
+/* While the page scrolls, refracting glass (nav and buttons) swaps its SVG lens for a plain blur:
+   the lens re-runs on every scrolled frame and was the costliest layer on desktop. The lens comes
+   back 160ms after scrolling stops (html.isScrolling is set by SmoothScroll). */
+html.isScrolling .lglass[data-lg='refract'] {
+  -webkit-backdrop-filter: blur(14px) saturate(160%) brightness(0.7) !important;
+  backdrop-filter: blur(14px) saturate(160%) brightness(0.7) !important;
 }
 
 /* ---------- liquid-glass buttons (all buttons except Book a call) ----------
@@ -840,18 +842,14 @@ html.loading .loaderRoot {
   justify-content: space-between;
   gap: 24px;
 }
+/* every section title (Projects, Tech Stack, Certifications, Contact): one formal style */
 .h2 {
-  font-size: clamp(46px, 5.83vw, 96px);
-  font-weight: 500;
+  font-size: clamp(44px, 5vw, 80px);
+  font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1;
   font-kerning: normal;
   text-rendering: optimizeLegibility;
-}
-.h2 .serif {
-  font-size: 1.12em;
-  letter-spacing: -0.01em;
-  padding-right: 0.06em;
 }
 /* heading reveal: each word rises out of its own mask */
 .wm {
@@ -863,10 +861,6 @@ html.loading .loaderRoot {
 }
 .wm > .w {
   display: inline-block;
-}
-.light {
-  font-weight: 300;
-  color: rgba(237, 235, 230, 0.72);
 }
 .note {
   font-size: 17px;
@@ -1316,41 +1310,18 @@ html.popOpen .nav {
   justify-content: center;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02)), #111114;
 }
-/* his name in a monoline script (Sacramento outlines): strokes trace once, then the ink fills */
-.hubName {
-  width: 84%;
-  height: 84%;
-  overflow: visible;
+/* the hub label: plain formal type, same family and weight as the section headings */
+.hubLabel {
+  font-family: var(--font-inter), 'Inter Tight', system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 2.3cqw;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--fg);
+  white-space: nowrap;
 }
-.hubName path {
-  fill: #edebe6;
-  stroke: #edebe6;
-  stroke-width: 0.5;
-  stroke-linejoin: round;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .caps:not([data-drawn]) .hubName path {
-    fill-opacity: 0;
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-  }
-  .caps[data-drawn] .hubName path {
-    fill-opacity: 0;
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-    animation: hubDraw 1.05s cubic-bezier(0.55, 0.1, 0.35, 1) forwards, hubInk 0.7s ease-out forwards;
-    animation-delay: calc(var(--i) * 0.13s + 0.15s), calc(var(--i) * 0.13s + 0.95s);
-  }
-}
-@keyframes hubDraw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes hubInk {
-  to {
-    fill-opacity: 1;
-  }
+.orbitHub .hubLabel {
+  font-size: 3.9cqw;
 }
 .hubLogo {
   max-width: 78%;
@@ -1466,66 +1437,22 @@ html.popOpen .nav {
   }
 }
 
-/* ---------- certificates ---------- */
-.depthWrap {
-  position: relative;
-}
-.certArrow {
-  position: absolute;
-  z-index: 60;
-  top: 50%;
-  width: 44px;
-  height: 44px;
-  flex-basis: 44px;
-  margin-top: -22px;
-}
-.certArrow svg {
-  width: 18px;
-  height: 18px;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.certPrev {
-  left: max(14px, calc(50% - var(--cw, 500px) / 2 - 72px));
-}
-.certNext {
-  right: max(14px, calc(50% - var(--cw, 500px) / 2 - 72px));
-}
-/* a touch more tint so the chevron stays legible over white certificates */
-.certArrow.lglass,
-.certArrow.lglass:hover {
-  --lg-tint: rgba(12, 12, 14, 0.34);
-}
-.certVerify.pill {
-  position: absolute;
-  z-index: 60;
-  left: 50%;
-  bottom: 66px;
-  translate: -50% 0;
-  height: 40px;
-  padding: 0 18px;
-  font-size: 14.5px;
-  --lg-tint: rgba(12, 12, 14, 0.36);
-}
+/* ---------- certifications: stacked coverflow ---------- */
 .certs {
-  padding-bottom: 60px;
+  padding-bottom: 40px;
   overflow: hidden;
 }
 .depth {
   position: relative;
-  height: calc(var(--cw) * 0.7722 + 80px);
-  perspective: 2000px;
-  margin-top: 20px;
+  height: calc(var(--cw) * 0.7722 + 56px);
+  margin-top: 28px;
   cursor: grab;
   touch-action: pan-y;
   user-select: none;
   --cw: 500px;
 }
-.depthStage {
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
+.depth:focus-visible {
+  outline-offset: -2px;
 }
 .cc {
   position: absolute;
@@ -1536,9 +1463,19 @@ html.popOpen .nav {
   border-radius: 18px;
   overflow: hidden;
   background: #fff;
-  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.7);
   will-change: transform, opacity, filter;
   cursor: pointer;
+  --dim: 0;
+}
+/* dimming as an overlay (opacity only), like Swiper's slide shadows */
+.cc::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #0c0c0e;
+  opacity: var(--dim);
+  pointer-events: none;
 }
 @media (hover: none), (pointer: coarse) {
   .cc {
@@ -1556,19 +1493,129 @@ html.popOpen .nav {
   position: relative;
   z-index: 2;
   text-align: center;
-  margin-top: 28px;
+  margin: 30px auto 0;
   padding: 0 20px;
-  min-height: 130px;
+  max-width: 720px;
+  min-height: 210px;
+}
+.cmetaIn {
+  animation: cmetaIn 0.5s var(--ease) both;
+}
+@keyframes cmetaIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 .cmeta h3 {
-  font-size: clamp(22px, 1.95vw, 28px);
-  font-weight: 500;
+  font-size: clamp(24px, 2.1vw, 30px);
+  font-weight: 600;
   letter-spacing: -0.02em;
+  line-height: 1.2;
 }
-.cmeta p {
+.cmetaBy {
   font-size: 16px;
-  color: var(--mute);
-  margin-top: 6px;
+  color: var(--mute2);
+  margin-top: 8px;
+}
+.cmetaSum {
+  font-size: clamp(16px, 1.2vw, 18px);
+  line-height: 1.6;
+  color: rgba(237, 235, 230, 0.84);
+  margin-top: 14px;
+}
+.cmetaLink {
+  display: inline-flex;
+  gap: 6px;
+  margin-top: 16px;
+  font-size: 15px;
+  color: var(--fg);
+  border-bottom: 1px solid var(--acc);
+  padding-bottom: 2px;
+}
+.cmetaLink:hover {
+  color: #fff;
+}
+.cthumbs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 26px;
+  padding: 0 16px;
+}
+.cthumbRow {
+  display: flex;
+  gap: 12px;
+  list-style: none;
+  padding: 4px;
+  margin: 0;
+}
+.cthumb {
+  display: block;
+  width: 96px;
+  height: 66px;
+  padding: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+  opacity: 0.5;
+  outline: 1px solid transparent;
+  outline-offset: 3px;
+  transition: opacity 0.3s var(--ease), outline-color 0.3s var(--ease);
+  cursor: pointer;
+}
+.cthumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+.cthumb:hover {
+  opacity: 0.85;
+}
+.cthumb[aria-current='true'] {
+  opacity: 1;
+  outline-color: var(--acc);
+}
+.certArrow {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+}
+.certArrow svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (max-width: 700px) {
+  .cthumbs {
+    gap: 8px;
+    padding: 0 10px;
+  }
+  .cthumbRow {
+    gap: 6px;
+  }
+  .cthumb {
+    width: 48px;
+    height: 36px;
+    border-radius: 7px;
+  }
+  .certArrow {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
+  }
+  .cmeta {
+    min-height: 260px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cmetaIn {
+    animation: none;
+  }
 }
 
 /* ---------- connect ---------- */
@@ -1576,13 +1623,6 @@ html.popOpen .nav {
   padding-top: clamp(110px, 18vh, 170px);
   padding-bottom: clamp(96px, 16vh, 160px);
   text-align: center;
-}
-.big {
-  font-size: clamp(76px, 17.4vw, 280px);
-  font-weight: 500;
-  letter-spacing: -0.045em;
-  line-height: 0.9;
-  font-kerning: normal;
 }
 .crow {
   margin-top: clamp(36px, 4vw, 52px);

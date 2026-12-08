@@ -183,6 +183,9 @@ export type Certificate = {
   image: string;
   alt: string;
   verifyUrl?: string;
+  /** what the course covers, paraphrased from its official course page (courseUrl); not rendered yet */
+  summary: string;
+  courseUrl: string;
 };
 
 export const certificates: Certificate[] = [
@@ -191,7 +194,10 @@ export const certificates: Certificate[] = [
     issuer: 'Packt · Coursera',
     image: '/media/certificates/cert-1.webp',
     alt: 'Foundations of AI Engineering certificate, Packt via Coursera',
-    verifyUrl: 'https://coursera.org/verify/UCK2NXR06ZTV'
+    verifyUrl: 'https://coursera.org/verify/UCK2NXR06ZTV',
+    summary:
+      'Python from basic syntax to file handling, NumPy and Pandas for cleaning, analysing and visualising data, and the linear algebra, calculus, probability and statistics behind machine learning.',
+    courseUrl: 'https://www.coursera.org/learn/packt-foundations-of-ai-engineering-upwmy'
   },
   {
     title: 'Intro to Programming',
@@ -199,7 +205,10 @@ export const certificates: Certificate[] = [
     date: 'August 3, 2026',
     isoDate: '2026-08-03',
     image: '/media/certificates/cert-2.webp',
-    alt: 'Intro to Programming certificate, Kaggle, August 3, 2026'
+    alt: 'Intro to Programming certificate, Kaggle, August 3, 2026',
+    summary:
+      'Python for beginners: arithmetic and variables, functions, data types, conditional statements and lists.',
+    courseUrl: 'https://www.kaggle.com/learn/intro-to-programming'
   },
   {
     title: 'AI Foundations',
@@ -208,7 +217,10 @@ export const certificates: Certificate[] = [
     isoDate: '2026-08-02',
     image: '/media/certificates/cert-3.webp',
     alt: 'AI Foundations certificate, OpenAI Academy, August 2, 2026',
-    verifyUrl: 'https://academy.openai.com/public/certificate/mpfnob41w5'
+    verifyUrl: 'https://academy.openai.com/public/certificate/mpfnob41w5',
+    summary:
+      'The fundamentals of AI, large language models and ChatGPT, with hands-on practice in giving clear instructions, adding context, reviewing outputs and using AI responsibly.',
+    courseUrl: 'https://openai.com/index/academy-courses-applying-ai-at-work/'
   },
   {
     title: 'Supervised Machine Learning',
@@ -216,7 +228,10 @@ export const certificates: Certificate[] = [
     date: 'July 29, 2026',
     isoDate: '2026-07-29',
     image: '/media/certificates/cert-4.webp',
-    alt: 'Supervised Machine Learning: Regression and Classification certificate, DeepLearning.AI and Stanford University via Coursera, July 29, 2026'
+    alt: 'Supervised Machine Learning: Regression and Classification certificate, DeepLearning.AI and Stanford University via Coursera, July 29, 2026',
+    summary:
+      'Building and training supervised models in Python with NumPy and scikit-learn: linear and logistic regression, gradient descent, feature scaling and regularization against overfitting.',
+    courseUrl: 'https://www.coursera.org/learn/machine-learning'
   },
   {
     title: 'Google AI Professional Certificate',
@@ -225,7 +240,10 @@ export const certificates: Certificate[] = [
     isoDate: '2026-07-15',
     image: '/media/certificates/cert-5.webp',
     alt: 'Google AI Professional Certificate, Google via Coursera, July 15, 2026',
-    verifyUrl: 'https://coursera.org/verify/professional-cert/M6QQFIEAX05Y'
+    verifyUrl: 'https://coursera.org/verify/professional-cert/M6QQFIEAX05Y',
+    summary:
+      'An eight-course series on generative AI fundamentals, prompting and responsible use, applied to research, writing, content creation and data analysis, ending with building and deploying an AI app.',
+    courseUrl: 'https://www.coursera.org/professional-certificates/google-ai'
   }
 ];
 

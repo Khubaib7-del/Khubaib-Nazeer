@@ -24,12 +24,12 @@ Email: khubaibnazeer8@gmail.com
 - [Oveko Writer](https://oveko.vercel.app): A Windows desktop document editor with live paginated DOCX editing, local save and recovery, templates, version restore and PDF export, plus the Oveko site. Electron, React, Vite, Next.js.
 - [AI Engineering — From Grain to Mountain](https://ai-engineering-grain-to-mountain.vercel.app): A free, prerequisite-led AI engineering curriculum with a learning-companion app for the web and Android. TypeScript, React Native, Expo, Supabase. Code: https://github.com/Khubaib7-del/AI-Engineering---From-Grain-to-Mountain
 
-## Certificates
+## Certifications
 - Foundations of AI Engineering (Packt, Coursera): https://coursera.org/verify/UCK2NXR06ZTV
 - Intro to Programming (Kaggle, August 3, 2026)
 - AI Foundations (OpenAI Academy, August 2, 2026): https://academy.openai.com/public/certificate/mpfnob41w5
 - Supervised Machine Learning (DeepLearning.AI, Stanford, Coursera, July 29, 2026)
 - Google AI Professional Certificate (Google, Coursera, July 15, 2026): https://coursera.org/verify/professional-cert/M6QQFIEAX05Y
 
-## Skills
+## Tech Stack
 JavaScript, TypeScript, Python, Rust, Kotlin, C++, C, x86 Assembly, HTML5, CSS, React, Next.js, React Native / Expo, Tailwind CSS, Three.js, PixiJS, GSAP, Electron, Jetpack Compose, Dioxus, Zustand, Vite, Figma, Node.js, Express, FastAPI, Fastify, Prisma, PostgreSQL, MySQL, SQLite, MongoDB, Redis, Supabase, Docker, Vercel, GitHub Actions, PyTorch, YOLO (Ultralytics), OpenCV, Hugging Face, ONNX, MCP, Claude Code, OpenAI Codex, Hark, Git, GitHub, Playwright, Vitest, REST APIs, JWT, UI/UX design.

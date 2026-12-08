@@ -11,6 +11,20 @@ gsap.registerPlugin(ScrollTrigger);
 export default function SmoothScroll() {
   useEffect(() => {
     let lenis: Lenis | null = null;
+    // html.isScrolling while the page moves (cleared 160ms after the last scrolled frame): the
+    // refracting glass swaps its SVG lens for a plain blur and the WebGL carousel draws at 30fps,
+    // because both re-run on every scrolled frame (see globals.css and FlexCarousel)
+    const html = document.documentElement;
+    let still = 0;
+    const onScrolled = () => {
+      if (!still) html.classList.add('isScrolling');
+      window.clearTimeout(still);
+      still = window.setTimeout(() => {
+        still = 0;
+        html.classList.remove('isScrolling');
+      }, 160);
+    };
+    window.addEventListener('scroll', onScrolled, { passive: true });
     let tick: ((time: number) => void) | null = null;
     if (!prefersReducedMotion()) {
       lenis = new Lenis({ autoRaf: false, lerp: 0.1, smoothWheel: true });
@@ -37,6 +51,9 @@ export default function SmoothScroll() {
 
     return () => {
       document.removeEventListener('click', onClick);
+      window.removeEventListener('scroll', onScrolled);
+      window.clearTimeout(still);
+      html.classList.remove('isScrolling');
       if (tick) gsap.ticker.remove(tick);
       lenis?.destroy();
       setLenis(null);
